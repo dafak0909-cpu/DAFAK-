@@ -6,9 +6,9 @@ describe("DAFAK reports",()=>{
    sales:100,collected:40,receivables:60,expenses:10,purchases:70,supplierPaid:20,supplierPayables:50,invoiceCount:1
   });
  });
- it("creates stable UTC date windows",()=>{
+ it("creates date windows using the local calendar",()=>{
   expect(reportRange("month",new Date("2026-12-09T12:00:00.000Z"))).toEqual({
-   start:"2026-12-01T00:00:00.000Z",end:"2026-12-09T23:59:59.999Z"
+   start:new Date(2026,11,1,0,0,0,0).toISOString(),end:new Date(2026,11,9,23,59,59,999).toISOString()
   });
  });
  it("exports Arabic CSV with spreadsheet-safe quoting and BOM",()=>{
