@@ -6,7 +6,7 @@ drop policy if exists payment_records_member_select on public.payment_records;
 create policy "business owners view own subscription payment records" on public.payment_records
 for select to authenticated using (public.is_business_member(business_id));
 create policy "platform administrators review payment records" on public.payment_records
-for update to authenticated using (public.is_platform_admin()) with check (public.is_platform_admin());
+for update to authenticated using (exists(select 1 from public.platform_admins a where a.user_id=auth.uid())) with check (public.is_platform_admin());
 -- Validate the customer belongs to the same tenant before posting a sales invoice.
 create or replace function public.create_sales_invoice(
  p_business_id uuid,p_customer_id uuid,p_invoice_number text,p_items jsonb,p_paid_amount numeric default 0,p_notes text default null
