@@ -36,3 +36,21 @@ export async function readOfflineSnapshot<T>(businessId: string, name: string): 
     tx.onabort = () => { db.close(); reject(tx.error ?? new Error("Offline snapshot read aborted")); };
   });
 }
+
+
+export async function fetchWithOfflineSnapshot<T>(
+  businessId: string,
+  name: string,
+  fetcher: () => Promise<T>,
+): Promise<{ data: T; fromCache: boolean }> {
+  let data: T;
+  try {
+    data = await fetcher();
+  } catch (error) {
+    const cached = await readOfflineSnapshot<T>(businessId, name).catch(() => null);
+    if (cached !== null) return { data: cached, fromCache: true };
+    throw error;
+  }
+  await saveOfflineSnapshot(businessId, name, data).catch(() => undefined);
+  return { data, fromCache: false };
+}
