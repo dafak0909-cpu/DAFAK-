@@ -83,5 +83,10 @@ select is(
   0,
   'a rejected oversell leaves no partial invoice'
 );
+select is(
+  (select count(*)::integer from public.stock_movements where product_id='33333333-3333-4333-8333-333333333333'),
+  1,
+  'the stock ledger records exactly one sale movement for the idempotent invoice'
+);
 select * from finish();
 rollback;
