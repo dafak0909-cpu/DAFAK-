@@ -39,8 +39,18 @@ jobs:
         working-directory: apps/web
       - run: npx cap sync android
         working-directory: apps/web
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Android debug APK with transient repository retries
         working-directory: apps/web
+        run: |
+          chmod +x android/gradlew
+          cd android
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            echo "Gradle build attempt $attempt failed; retrying after a short delay."
+            sleep $((attempt * 20))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: dafak-android-debug
