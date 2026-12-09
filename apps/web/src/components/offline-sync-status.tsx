@@ -25,7 +25,18 @@ export function OfflineSyncStatus() {
   }
   useEffect(() => {
     setOnline(navigator.onLine);
-    void recoverInterruptedOfflineOperations().then(async () => { if (navigator.onLine) { try { await syncAndRefresh(); } catch { /* Keep queued operations for the next retry. */ } } await refresh(); }).catch(refresh);
+    const bootstrap = async () => {
+      const { data: { session }, error } = await createClient().auth.getSession();
+      if (error) throw error;
+      if (session?.user) {
+        await recoverInterruptedOfflineOperations(session.user.id);
+        if (navigator.onLine) {
+          try { await syncAndRefresh(); } catch { /* Keep queued operations for the next retry. */ }
+        }
+      }
+      await refresh();
+    };
+    void bootstrap().catch(refresh);
     const sync = async () => {
       setOnline(navigator.onLine);
       if (navigator.onLine) {
