@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">دفعك | DAFAK</string>
+    <string name="title_activity_main">دفعك | DAFAK</string>
+    <string name="package_name">sd.dafak.app</string>
+    <string name="custom_url_scheme">sd.dafak.app</string>
+</resources>
