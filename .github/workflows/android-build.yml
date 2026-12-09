@@ -9,6 +9,9 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/android-build.yml"
+concurrency:
+  group: dafak-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android-debug:
     runs-on: ubuntu-latest
