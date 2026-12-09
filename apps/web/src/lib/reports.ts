@@ -45,3 +45,18 @@ export function reportCsv(totals: ReportTotals) {
   ];
   return "\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(",")).join("\r\n");
 }
+
+export async function fetchAllPages<T>(
+  loadPage: (from: number, to: number) => Promise<{data: T[] | null; error: unknown | null}>,
+  pageSize = 500
+): Promise<T[]> {
+  if (!Number.isInteger(pageSize) || pageSize < 1) throw new Error("pageSize must be a positive integer");
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const result = await loadPage(from, from + pageSize - 1);
+    if (result.error) throw result.error;
+    const page = result.data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
