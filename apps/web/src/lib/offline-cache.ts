@@ -54,3 +54,19 @@ export async function fetchWithOfflineSnapshot<T>(
   await saveOfflineSnapshot(businessId, name, data).catch(() => undefined);
   return { data, fromCache: false };
 }
+
+
+export async function fetchBusinessIdWithOfflineFallback(
+  userId: string,
+  fetcher: () => Promise<string | null>,
+): Promise<{ businessId: string | null; fromCache: boolean }> {
+  try {
+    const businessId = await fetcher();
+    await saveOfflineSnapshot(userId, "business-membership", businessId).catch(() => undefined);
+    return { businessId, fromCache: false };
+  } catch (error) {
+    const cached = await readOfflineSnapshot<string | null>(userId, "business-membership").catch(() => null);
+    if (cached !== null) return { businessId: cached, fromCache: true };
+    throw error;
+  }
+}
