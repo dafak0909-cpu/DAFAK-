@@ -23,7 +23,10 @@ jobs:
           java-version: "21"
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools, platforms;android-35, build-tools;35.0.0"
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
       - run: npm install
       - run: npm run build --workspace @dafak/web
         env:
