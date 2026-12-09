@@ -4,3 +4,5 @@
 .data-form select{border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit;background:white}.invoice-total{align-self:center;font-size:15px;font-weight:bold;color:var(--green)}
 
 .subline{display:block;color:#8b98a5;font-size:11px;margin-top:4px}
+
+.debt-row{grid-template-columns:1.1fr .8fr 1.5fr}.collect-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.collect-form input{width:110px;min-width:0;border:1px solid var(--line);border-radius:7px;padding:8px}.collect-form button{border:0;border-radius:7px;background:var(--green);color:white;padding:9px 13px;cursor:pointer}.collect-form button:disabled{opacity:.5}@media(max-width:700px){.debt-row{grid-template-columns:1fr 1fr}.collect-form{grid-column:1/-1}}
