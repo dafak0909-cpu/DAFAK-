@@ -134,7 +134,8 @@ export function isRetryableOfflineError(error: unknown): boolean {
 }
 
 export function offlineRetryDelay(attempt: number): number {
-  return Math.min(60_000 * 2 ** Math.max(0, Math.floor(attempt)), 6 * 60 * 60 * 1000);
+  const safeAttempt = Number.isFinite(attempt) ? Math.max(0, Math.floor(attempt)) : 0;
+  return Math.min(60_000 * 2 ** safeAttempt, 6 * 60 * 60 * 1000);
 }
 
 async function execute(operation: OfflineOperation, requestId: string): Promise<void> {
