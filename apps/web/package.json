@@ -30,6 +30,6 @@
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "@capacitor/cli": "^7.0.1",
-    "postcss": "^8.5.23"
+    "postcss": "8.5.34"
   }
 }
