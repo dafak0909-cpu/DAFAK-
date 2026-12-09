@@ -113,10 +113,10 @@ select is(
   'a repeated expense request creates only one expense'
 );
 select throws_ok(
-  $select public.register_expense_idempotent(
+  $q$select public.register_expense_idempotent(
     '88888888-8888-4888-8888-888888888888',
     '22222222-2222-4222-8222-222222222222','Changed expense',12.50,null
-  )$,
+  )$q$,
   'P0001',
   'معرف الطلب مستخدم لبيانات مصروف مختلفة',
   'an expense request id cannot be reused with a changed payload'
@@ -192,11 +192,11 @@ select is(
   'a repeated invoice collection updates the receivable once'
 );
 select throws_ok(
-  $select public.record_invoice_payment_idempotent(
+  $q$select public.record_invoice_payment_idempotent(
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     '22222222-2222-4222-8222-222222222222',
     (select id from test_invoice_ids),1.60,'cash',null
-  )$,
+  )$q$,
   'P0001',
   'معرف الطلب مستخدم لبيانات تحصيل مختلفة',
   'an invoice collection request id cannot be reused with a changed payload'
@@ -230,11 +230,11 @@ select is(
   'a repeated supplier settlement updates the payable balance once'
 );
 select throws_ok(
-  $select public.record_supplier_payment_idempotent(
+  $q$select public.record_supplier_payment_idempotent(
     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     '22222222-2222-4222-8222-222222222222',
     (select id from test_purchase_ids),0.90,'cash',null
-  )$,
+  )$q$,
   'P0001',
   'معرف الطلب مستخدم لبيانات سداد مختلفة',
   'a supplier settlement request id cannot be reused with a changed payload'
