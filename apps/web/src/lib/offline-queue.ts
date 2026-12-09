@@ -113,7 +113,7 @@ async function deleteRow(id: string): Promise<void> {
 }
 export function isRetryableOfflineError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
-  return /network|fetch|timeout|temporar|connection|offline|502|503|504/i.test(message);
+  return /network|fetch|load failed|timeout|temporar|connection|offline|502|503|504|econnreset|dns/i.test(message);
 }
 
 export function offlineRetryDelay(attempt: number): number {
@@ -182,7 +182,7 @@ export function flushOfflineOperations(): Promise<{ synced: number; failed: numb
         const attempts = row.attempts + 1;
         const retry = isRetryableOfflineError(error) && attempts < MAX_ATTEMPTS;
         await updateRow({ ...row, status: retry ? "pending" : "failed", attempts,
-          nextAttemptAt: Date.now() + offlineRetryDelay(attempts), lastError: message });
+          nextAttemptAt: Date.now() + offlineRetryDelay(attempts - 1), lastError: message });
         if (!retry) failed++;
       }
     }
