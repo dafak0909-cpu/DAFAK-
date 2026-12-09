@@ -1,5 +1,5 @@
 "use client";
-import {FormEvent,useEffect,useMemo,useState} from "react";import Link from "next/link";import {createClient} from "@/lib/supabase/client";
+import {FormEvent,useEffect,useMemo,useState} from "react";import Link from "next/link";import {createClient} from "@/lib/supabase/client";import {enqueueOfflineOperation} from "@/lib/offline-queue";
 type Customer={id:string;name:string};type Product={id:string;name:string;sale_price:number;quantity:number};type Line={productId:string;quantity:string};
 const emptyLine=():Line=>({productId:"",quantity:"1"});
 export default function InvoicePage(){
