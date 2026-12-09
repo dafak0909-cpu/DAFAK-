@@ -1,0 +1,12 @@
+# Node / Next.js build output
+node_modules/
+**/.next/
+**/out/
+
+# Generated Android build state (keep source and Gradle wrapper)
+**/android/.gradle/
+**/android/**/build/
+**/android/local.properties
+**/android/.idea/
+**/android/captures/
+**/android/*.iml
