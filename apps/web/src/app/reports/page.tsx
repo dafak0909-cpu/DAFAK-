@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {createClient} from "@/lib/supabase/client";
-import {calculateReportTotals,reportCsv,reportRange,type ReportPeriod,type ReportTotals} from "@/lib/reports";
+import {calculateReportTotals,fetchAllPages,reportCsv,reportRange,type ReportPeriod,type ReportTotals} from "@/lib/reports";
 const empty:ReportTotals={sales:0,collected:0,receivables:0,expenses:0,purchases:0,supplierPaid:0,supplierPayables:0,invoiceCount:0};
 const labels:Record<ReportPeriod,string>={today:"اليوم · Today",week:"آخر 7 أيام · 7 days",month:"هذا الشهر · This month", "30days":"آخر 30 يوماً · 30 days"};
 export default function Reports(){
@@ -15,13 +15,12 @@ export default function Reports(){
    if(!user){location.href="/login";return;}
    const {data:m,error:me}=await db.from("business_members").select("business_id").eq("user_id",user.id).limit(1).maybeSingle();
    if(me)throw me;if(!m)throw Error("أنشئ نشاطك التجاري أولاً");
-   const [i,e,p]=await Promise.all([
-    db.from("invoices").select("total,paid_total").eq("business_id",m.business_id).gte("issued_at",range.start).lte("issued_at",range.end),
-    db.from("expenses").select("amount").eq("business_id",m.business_id).gte("spent_at",range.start).lte("spent_at",range.end),
-    db.from("purchases").select("total,paid_total").eq("business_id",m.business_id).gte("purchased_at",range.start).lte("purchased_at",range.end)
+   const [invoices,expenses,purchases]=await Promise.all([
+    fetchAllPages((from,to)=>db.from("invoices").select("total,paid_total").eq("business_id",m.business_id).gte("issued_at",range.start).lte("issued_at",range.end).order("issued_at",{ascending:true}).range(from,to)),
+    fetchAllPages((from,to)=>db.from("expenses").select("amount").eq("business_id",m.business_id).gte("spent_at",range.start).lte("spent_at",range.end).order("spent_at",{ascending:true}).range(from,to)),
+    fetchAllPages((from,to)=>db.from("purchases").select("total,paid_total").eq("business_id",m.business_id).gte("purchased_at",range.start).lte("purchased_at",range.end).order("purchased_at",{ascending:true}).range(from,to))
    ]);
-   if(i.error)throw i.error;if(e.error)throw e.error;if(p.error)throw p.error;
-   if(!cancelled)setData(calculateReportTotals(i.data||[],e.data||[],p.data||[]));
+   if(!cancelled)setData(calculateReportTotals(invoices,expenses,purchases));
   }catch(error){if(!cancelled)setMsg(error instanceof Error?error.message:"تعذر تحميل التقرير");}
   finally{if(!cancelled)setLoading(false);}
  })();return()=>{cancelled=true;};},[period,range.start,range.end]);
