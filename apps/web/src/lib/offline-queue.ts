@@ -9,37 +9,52 @@ export type OfflineOperation =
 
 
 export function validateOfflineOperation(operation: OfflineOperation): void {
-  if (!operation.businessId.trim()) throw new Error("Business is required for an offline operation.");
+  const nonBlank = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
   const positive = (value: number) => Number.isFinite(value) && value > 0;
   const nonNegative = (value: number) => Number.isFinite(value) && value >= 0;
+  const validLines = <T extends { product_id: string; quantity: number }>(
+    items: T[],
+    unitValue: (item: T) => number,
+  ): number => {
+    if (!Array.isArray(items) || items.length === 0) throw new Error("At least one valid item is required.");
+    let total = 0;
+    for (const item of items) {
+      const value = unitValue(item);
+      if (!item || !nonBlank(item.product_id) || !positive(item.quantity) || !nonNegative(value)) {
+        throw new Error("Transaction items contain invalid product, quantity, or price values.");
+      }
+      const lineTotal = item.quantity * value;
+      if (!Number.isFinite(lineTotal) || !Number.isFinite(total + lineTotal)) {
+        throw new Error("Transaction total is outside the supported numeric range.");
+      }
+      total += lineTotal;
+    }
+    return total;
+  };
+  if (!operation || !nonBlank(operation.businessId)) throw new Error("Business is required for an offline operation.");
   if (operation.kind === "expense") {
-    if (!operation.title.trim() || !positive(operation.amount)) throw new Error("Expense title and a positive amount are required.");
+    if (!nonBlank(operation.title) || !positive(operation.amount)) throw new Error("Expense title and a positive amount are required.");
     return;
   }
   if (operation.kind === "sales_invoice") {
-    if (!operation.invoiceNumber.trim() || !operation.items.length) throw new Error("Invoice number and at least one item are required.");
-    let total = 0;
-    for (const item of operation.items) {
-      if (!item.product_id.trim() || !positive(item.quantity) || !nonNegative(item.unit_price)) throw new Error("Invoice items contain invalid product, quantity, or price values.");
-      total += item.quantity * item.unit_price;
-    }
-    if (!Number.isFinite(total) || !nonNegative(operation.paidAmount) || operation.paidAmount > total) throw new Error("The paid amount must be between zero and the invoice total.");
+    if (!nonBlank(operation.invoiceNumber)) throw new Error("Invoice number is required.");
+    const total = validLines(operation.items, item => item.unit_price);
+    if (!nonNegative(operation.paidAmount) || operation.paidAmount > total) throw new Error("The paid amount must be between zero and the invoice total.");
     return;
   }
   if (operation.kind === "purchase") {
-    if (!operation.supplierId.trim() || !operation.purchaseNumber.trim() || !operation.items.length) throw new Error("Supplier, purchase number, and at least one item are required.");
-    let total = 0;
-    for (const item of operation.items) {
-      if (!item.product_id.trim() || !positive(item.quantity) || !nonNegative(item.unit_cost)) throw new Error("Purchase items contain invalid product, quantity, or cost values.");
-      total += item.quantity * item.unit_cost;
-    }
-    if (!Number.isFinite(total) || !nonNegative(operation.paidAmount) || operation.paidAmount > total) throw new Error("The paid amount must be between zero and the purchase total.");
+    if (!nonBlank(operation.supplierId) || !nonBlank(operation.purchaseNumber)) throw new Error("Supplier and purchase number are required.");
+    const total = validLines(operation.items, item => item.unit_cost);
+    if (!nonNegative(operation.paidAmount) || operation.paidAmount > total) throw new Error("The paid amount must be between zero and the purchase total.");
     return;
   }
   if (!positive(operation.amount)) throw new Error("Payment amount must be a positive number.");
-  if (!operation.method.trim()) throw new Error("Payment method is required.");
-  if (operation.kind === "invoice_payment" && !operation.invoiceId.trim()) throw new Error("Invoice is required.");
-  if (operation.kind === "supplier_payment" && !operation.purchaseId.trim()) throw new Error("Purchase is required.");
+  if (!nonBlank(operation.method)) throw new Error("Payment method is required.");
+  if (operation.kind === "invoice_payment" && !nonBlank(operation.invoiceId)) throw new Error("Invoice is required.");
+  if (operation.kind === "supplier_payment" && !nonBlank(operation.purchaseId)) throw new Error("Purchase is required.");
+  if (operation.kind !== "invoice_payment" && operation.kind !== "supplier_payment") {
+    throw new Error("Unsupported offline operation.");
+  }
 }
 export type QueuedOperation = {
   id: string;
