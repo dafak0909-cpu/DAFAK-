@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "./supabase/client";
 
 export type OfflineOperation =
   | { kind: "sales_invoice"; businessId: string; customerId: string | null; invoiceNumber: string; items: Array<{ product_id: string; description: string; quantity: number; unit_price: number }>; paidAmount: number; notes: string | null }
