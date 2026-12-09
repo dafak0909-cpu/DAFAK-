@@ -10,7 +10,7 @@ export function OfflineSyncStatus() {
   }
   useEffect(() => {
     setOnline(navigator.onLine);
-    void recoverInterruptedOfflineOperations().then(refresh);
+    void recoverInterruptedOfflineOperations().then(async () => { if (navigator.onLine) await flushOfflineOperations(); await refresh(); });
     const sync = async () => {
       setOnline(navigator.onLine);
       if (navigator.onLine) {
