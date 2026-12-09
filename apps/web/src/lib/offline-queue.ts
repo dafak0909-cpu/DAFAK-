@@ -55,6 +55,7 @@ export async function enqueueOfflineOperation(operation: OfflineOperation): Prom
     createdAt: now, attempts: 0, nextAttemptAt: now, status: "pending", lastError: null,
   };
   await transact("readwrite", store => store.add(row));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("dafak:queue-change"));
   return row;
 }
 
@@ -131,6 +132,7 @@ export function flushOfflineOperations(): Promise<{ synced: number; failed: numb
         if (!retry) failed++;
       }
     }
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("dafak:queue-change"));
     return { synced, failed };
   })().finally(() => { flushing = null; });
   return flushing;
