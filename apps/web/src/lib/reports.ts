@@ -10,13 +10,15 @@ export type ReportTotals = {
   invoiceCount: number;
 };
 export function reportRange(period: ReportPeriod, now = new Date()) {
+  // Use the device's local calendar. UTC boundaries shift the report day in Sudan
+  // and other non-UTC time zones, especially around midnight.
   const end = new Date(now);
-  end.setUTCHours(23,59,59,999);
+  end.setHours(23,59,59,999);
   const start = new Date(now);
-  start.setUTCHours(0,0,0,0);
-  if (period === "week") start.setUTCDate(start.getUTCDate()-6);
-  if (period === "30days") start.setUTCDate(start.getUTCDate()-29);
-  if (period === "month") start.setUTCDate(1);
+  start.setHours(0,0,0,0);
+  if (period === "week") start.setDate(start.getDate()-6);
+  if (period === "30days") start.setDate(start.getDate()-29);
+  if (period === "month") start.setDate(1);
   return { start: start.toISOString(), end: end.toISOString() };
 }
 export function calculateReportTotals(
