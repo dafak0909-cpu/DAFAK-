@@ -47,7 +47,7 @@ export function reportCsv(totals: ReportTotals) {
 }
 
 export async function fetchAllPages<T>(
-  loadPage: (from: number, to: number) => Promise<{data: T[] | null; error: unknown | null}>,
+  loadPage: (from: number, to: number) => PromiseLike<{data: T[] | null; error: unknown | null}>,
   pageSize = 500
 ): Promise<T[]> {
   if (!Number.isInteger(pageSize) || pageSize < 1) throw new Error("pageSize must be a positive integer");
