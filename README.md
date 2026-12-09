@@ -16,7 +16,7 @@ Bilingual business and accounting platform for Sudanese merchants.
 
 ## Android packaging
 
-The app uses Capacitor 7 and a static Next.js export (`apps/web/out`). After installing dependencies, run `npm run build --workspace @dafak/web`, then `npm run cap:add:android --workspace @dafak/web` once, and `npm run cap:sync --workspace @dafak/web` after web changes. The native Android project and signed APK/AAB must be built with Android SDK/Gradle and release signing credentials; those artifacts are not yet present in this repository.
+The app uses Capacitor 7 and a static Next.js export (`apps/web/out`). After installing dependencies, run `npm run build --workspace @dafak/web`, then `npm run cap:add:android --workspace @dafak/web` once, and `npm run cap:sync --workspace @dafak/web` after web changes. The native Android project is generated reproducibly by Capacitor during CI; the Android workflow publishes both a debug APK and a ZIP snapshot of the generated native source as temporary build artifacts. The source is not yet committed as a persistent Android module, and a signed release APK/AAB still requires protected signing credentials.
 
 ## Supabase migrations
 
