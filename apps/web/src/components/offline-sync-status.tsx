@@ -12,13 +12,22 @@ export function OfflineSyncStatus() {
       setRows(session?.user ? await listOfflineOperations(session.user.id) : []);
     } catch { /* IndexedDB or local auth storage may be unavailable. */ }
   }
+  async function syncAndRefresh() {
+    const result = await flushOfflineOperations();
+    if (result.synced > 0 && typeof window !== "undefined") {
+      // Reload active data screens so their local snapshots reflect server-committed transactions.
+      window.location.reload();
+      return;
+    }
+    await refresh();
+  }
   useEffect(() => {
     setOnline(navigator.onLine);
-    void recoverInterruptedOfflineOperations().then(async () => { if (navigator.onLine) { try { await flushOfflineOperations(); } catch { /* Keep queued operations for the next retry. */ } } await refresh(); }).catch(refresh);
+    void recoverInterruptedOfflineOperations().then(async () => { if (navigator.onLine) { try { await syncAndRefresh(); } catch { /* Keep queued operations for the next retry. */ } } await refresh(); }).catch(refresh);
     const sync = async () => {
       setOnline(navigator.onLine);
       if (navigator.onLine) {
-        try { await flushOfflineOperations(); } catch { /* Preserve the queue when local storage is temporarily unavailable. */ }
+        try { await syncAndRefresh(); } catch { /* Preserve the queue when local storage is temporarily unavailable. */ }
         await refresh();
       }
     };
@@ -40,7 +49,7 @@ export function OfflineSyncStatus() {
     if (!online) return;
     const due = rows.filter(row => row.status === "pending").reduce((next, row) => Math.min(next, row.nextAttemptAt), Number.POSITIVE_INFINITY);
     if (!Number.isFinite(due)) return;
-    const timer = window.setTimeout(() => { void flushOfflineOperations().then(refresh).catch(refresh); }, Math.max(0, due - Date.now()));
+    const timer = window.setTimeout(() => { void syncAndRefresh().catch(refresh); }, Math.max(0, due - Date.now()));
     return () => window.clearTimeout(timer);
   }, [rows, online]);
   const pending = rows.filter(row => row.status !== "failed").length;
