@@ -31,6 +31,8 @@ jobs:
         run: supabase start
       - name: Apply every migration to a clean local database
         run: supabase db reset --local
+      - name: Run database integration smoke tests
+        run: supabase test db
       - name: Stop local Supabase services
         if: always()
         run: supabase stop --no-backup
