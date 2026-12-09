@@ -37,6 +37,7 @@ export function validateOfflineOperation(operation: OfflineOperation): void {
     return;
   }
   if (!positive(operation.amount)) throw new Error("Payment amount must be a positive number.");
+  if (!operation.method.trim()) throw new Error("Payment method is required.");
   if (operation.kind === "invoice_payment" && !operation.invoiceId.trim()) throw new Error("Invoice is required.");
   if (operation.kind === "supplier_payment" && !operation.purchaseId.trim()) throw new Error("Purchase is required.");
 }
