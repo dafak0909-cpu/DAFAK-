@@ -210,11 +210,19 @@ export function flushOfflineOperations(): Promise<{ synced: number; failed: numb
   return flushing;
 }
 export async function retryFailedOfflineOperation(id: string): Promise<void> {
-  const row = (await listOfflineOperations()).find(item => item.id === id);
-  if (row) await updateRow({ ...row, status: "pending", attempts: 0, nextAttemptAt: Date.now(), lastError: null });
+  const auth = await createClient().auth.getSession();
+  if (auth.error) throw auth.error;
+  const userId = auth.data.session?.user.id;
+  if (!userId) throw new Error("سجّل الدخول لإعادة محاولة العملية.");
+  const row = (await listOfflineOperations(userId)).find(item => item.id === id);
+  if (row?.status === "failed") {
+    await updateRow({ ...row, status: "pending", attempts: 0, nextAttemptAt: Date.now(), lastError: null });
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("dafak:queue-change"));
+  }
 }
-export async function recoverInterruptedOfflineOperations(): Promise<void> {
-  for (const row of await listOfflineOperations()) {
+export async function recoverInterruptedOfflineOperations(userId: string): Promise<void> {
+  if (!userId.trim()) return;
+  for (const row of await listOfflineOperations(userId)) {
     if (row.status === "syncing") await updateRow({ ...row, status: "pending", nextAttemptAt: Date.now() });
   }
 }
