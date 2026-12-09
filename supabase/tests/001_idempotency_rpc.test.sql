@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(25);
 
 insert into auth.users(
   id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -16,6 +16,9 @@ insert into public.products(id,business_id,name,cost_price,sale_price,quantity) 
   ('33333333-3333-4333-8333-333333333333','22222222-2222-4222-8222-222222222222','Regular item',1,2,10),
   ('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222','Limited item',1,2,3);
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+insert into public.suppliers(id,business_id,name) values
+  ('77777777-7777-4777-8777-777777777777','22222222-2222-4222-8222-222222222222','Test supplier');
+
 
 create temporary table test_invoice_ids(id uuid);
 insert into test_invoice_ids
@@ -88,5 +91,154 @@ select is(
   1,
   'the stock ledger records exactly one sale movement for the idempotent invoice'
 );
+
+-- Expense writes are idempotent and reject a reused key with changed data.
+create temporary table test_expense_ids(id uuid);
+insert into test_expense_ids
+select public.register_expense_idempotent(
+  '88888888-8888-4888-8888-888888888888',
+  '22222222-2222-4222-8222-222222222222','Test expense',12.50,null
+);
+select is(
+  public.register_expense_idempotent(
+    '88888888-8888-4888-8888-888888888888',
+    '22222222-2222-4222-8222-222222222222','Test expense',12.50,null
+  ),
+  (select id from test_expense_ids),
+  'a repeated expense request returns the original expense id'
+);
+select is(
+  (select count(*)::integer from public.expenses where business_id='22222222-2222-4222-8222-222222222222' and title='Test expense'),
+  1,
+  'a repeated expense request creates only one expense'
+);
+select throws_ok(
+  $select public.register_expense_idempotent(
+    '88888888-8888-4888-8888-888888888888',
+    '22222222-2222-4222-8222-222222222222','Changed expense',12.50,null
+  )$,
+  'P0001',
+  'معرف الطلب مستخدم لبيانات مصروف مختلفة',
+  'an expense request id cannot be reused with a changed payload'
+);
+
+-- Supplier purchases update inventory and their stock ledger only once.
+create temporary table test_purchase_ids(id uuid);
+insert into test_purchase_ids
+select public.create_purchase_idempotent(
+  '99999999-9999-4999-8999-999999999999',
+  '22222222-2222-4222-8222-222222222222',
+  '77777777-7777-4777-8777-777777777777','PUR-ONCE',
+  '[{"product_id":"33333333-3333-4333-8333-333333333333","quantity":2,"unit_cost":1}]'::jsonb,
+  0,null
+);
+select is(
+  public.create_purchase_idempotent(
+    '99999999-9999-4999-8999-999999999999',
+    '22222222-2222-4222-8222-222222222222',
+    '77777777-7777-4777-8777-777777777777','PUR-ONCE',
+    '[{"product_id":"33333333-3333-4333-8333-333333333333","quantity":2,"unit_cost":1}]'::jsonb,
+    0,null
+  ),
+  (select id from test_purchase_ids),
+  'a repeated purchase request returns the original purchase id'
+);
+select is(
+  (select count(*)::integer from public.purchases where purchase_number='PUR-ONCE'),
+  1,
+  'a repeated purchase request creates one purchase'
+);
+select is(
+  (select quantity from public.products where id='33333333-3333-4333-8333-333333333333'),
+  10.000::numeric,
+  'a repeated purchase request increases stock only once'
+);
+select is(
+  (select count(*)::integer from public.stock_movements where reference_id=(select id from test_purchase_ids) and reason='purchase'),
+  1,
+  'a repeated purchase request creates one stock ledger movement'
+);
+select is(
+  (select count(*)::integer from public.purchase_items where purchase_id=(select id from test_purchase_ids)),
+  1,
+  'a repeated purchase request creates one purchase item'
+);
+
+-- Customer collections are recorded once and cannot exceed invoice balance.
+create temporary table test_invoice_payment_ids(id uuid);
+insert into test_invoice_payment_ids
+select public.record_invoice_payment_idempotent(
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  '22222222-2222-4222-8222-222222222222',
+  (select id from test_invoice_ids),1.50,'cash',null
+);
+select is(
+  public.record_invoice_payment_idempotent(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '22222222-2222-4222-8222-222222222222',
+    (select id from test_invoice_ids),1.50,'cash',null
+  ),
+  (select id from test_invoice_payment_ids),
+  'a repeated invoice collection returns the original payment id'
+);
+select is(
+  (select count(*)::integer from public.payments where invoice_id=(select id from test_invoice_ids)),
+  1,
+  'a repeated invoice collection creates one payment record'
+);
+select is(
+  (select paid_total from public.invoices where id=(select id from test_invoice_ids)),
+  1.50::numeric,
+  'a repeated invoice collection updates the receivable once'
+);
+select throws_ok(
+  $select public.record_invoice_payment_idempotent(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '22222222-2222-4222-8222-222222222222',
+    (select id from test_invoice_ids),1.60,'cash',null
+  )$,
+  'P0001',
+  'معرف الطلب مستخدم لبيانات تحصيل مختلفة',
+  'an invoice collection request id cannot be reused with a changed payload'
+);
+
+-- Supplier settlements are also idempotent.
+create temporary table test_supplier_payment_ids(id uuid);
+insert into test_supplier_payment_ids
+select public.record_supplier_payment_idempotent(
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  '22222222-2222-4222-8222-222222222222',
+  (select id from test_purchase_ids),1.00,'cash',null
+);
+select is(
+  public.record_supplier_payment_idempotent(
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    '22222222-2222-4222-8222-222222222222',
+    (select id from test_purchase_ids),1.00,'cash',null
+  ),
+  (select id from test_supplier_payment_ids),
+  'a repeated supplier settlement returns the original payment id'
+);
+select is(
+  (select count(*)::integer from public.supplier_payments where purchase_id=(select id from test_purchase_ids)),
+  1,
+  'a repeated supplier settlement creates one payment record'
+);
+select is(
+  (select paid_total from public.purchases where id=(select id from test_purchase_ids)),
+  1.00::numeric,
+  'a repeated supplier settlement updates the payable balance once'
+);
+select throws_ok(
+  $select public.record_supplier_payment_idempotent(
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    '22222222-2222-4222-8222-222222222222',
+    (select id from test_purchase_ids),0.90,'cash',null
+  )$,
+  'P0001',
+  'معرف الطلب مستخدم لبيانات سداد مختلفة',
+  'a supplier settlement request id cannot be reused with a changed payload'
+);
+
 select * from finish();
 rollback;
