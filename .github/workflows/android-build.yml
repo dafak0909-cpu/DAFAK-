@@ -36,7 +36,7 @@ jobs:
         working-directory: apps/web
       - uses: actions/upload-artifact@v4
         with:
-          name: daфak-android-debug
+          name: dafak-android-debug
           path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
