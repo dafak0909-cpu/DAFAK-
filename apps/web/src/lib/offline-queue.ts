@@ -41,10 +41,12 @@ function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) =
   return openDb().then(db => new Promise<T>((resolve, reject) => {
     const tx = db.transaction(STORE, mode);
     const request = action(tx.objectStore(STORE));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    tx.oncomplete = () => db.close();
+    let result: T;
+    request.onsuccess = () => { result = request.result; };
+    request.onerror = () => { db.close(); reject(request.error); };
+    tx.oncomplete = () => { db.close(); resolve(result!); };
     tx.onerror = () => { db.close(); reject(tx.error); };
+    tx.onabort = () => { db.close(); reject(tx.error ?? new Error("Offline queue transaction aborted")); };
   }));
 }
 
