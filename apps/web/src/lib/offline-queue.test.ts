@@ -17,7 +17,7 @@ describe("offline transaction retry policy",()=>{
 });
 
 describe("offline operation validation", () => {
-  const validSale: OfflineOperation = {
+  const validSale: Extract<OfflineOperation, { kind: "sales_invoice" }> = {
     kind: "sales_invoice", businessId: "business-1", customerId: null, invoiceNumber: "INV-1",
     items: [{ product_id: "product-1", description: "Item", quantity: 2, unit_price: 5 }],
     paidAmount: 5, notes: null,
