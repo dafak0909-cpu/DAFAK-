@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync android",
+    "android:build": "cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
     "next": "^15.2.0",
@@ -15,13 +18,17 @@
     "react-dom": "^19.0.0",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.49.1",
-    "lucide-react": "^0.468.0"
+    "lucide-react": "^0.468.0",
+    "@capacitor/core": "^7.0.1",
+    "@capacitor/android": "^7.0.1",
+    "@capacitor/splash-screen": "^7.0.1"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
     "vitest": "^3.0.5",
     "@types/node": "^22.13.4",
     "@types/react": "^19.0.8",
-    "@types/react-dom": "^19.0.3"
+    "@types/react-dom": "^19.0.3",
+    "@capacitor/cli": "^7.0.1"
   }
 }
