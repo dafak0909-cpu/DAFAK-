@@ -10,6 +10,7 @@ export type OfflineOperation =
 export type QueuedOperation = {
   id: string;
   requestId: string;
+  userId: string;
   operation: OfflineOperation;
   createdAt: number;
   attempts: number;
@@ -52,9 +53,12 @@ function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) =
 }
 
 export async function enqueueOfflineOperation(operation: OfflineOperation): Promise<QueuedOperation> {
+  const auth = await createClient().auth.getSession();
+  if (auth.error) throw auth.error;
+  if (!auth.data.session?.user) throw new Error("سجّل الدخول قبل حفظ عملية للعمل دون اتصال.");
   const now = Date.now();
   const row: QueuedOperation = {
-    id: crypto.randomUUID(), requestId: crypto.randomUUID(), operation,
+    id: crypto.randomUUID(), requestId: crypto.randomUUID(), userId: auth.data.session.user.id, operation,
     createdAt: now, attempts: 0, nextAttemptAt: now, status: "pending", lastError: null,
   };
   await transact("readwrite", store => store.add(row));
@@ -62,9 +66,9 @@ export async function enqueueOfflineOperation(operation: OfflineOperation): Prom
   return row;
 }
 
-export async function listOfflineOperations(): Promise<QueuedOperation[]> {
+export async function listOfflineOperations(userId?: string): Promise<QueuedOperation[]> {
   const rows = await transact<QueuedOperation[]>("readonly", store => store.getAll());
-  return rows.sort((a, b) => a.createdAt - b.createdAt);
+  return rows.filter(row => !userId || row.userId === userId).sort((a, b) => a.createdAt - b.createdAt);
 }
 
 async function updateRow(row: QueuedOperation): Promise<void> {
@@ -127,8 +131,11 @@ export function flushOfflineOperations(): Promise<{ synced: number; failed: numb
   if (flushing) return flushing;
   flushing = (async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return { synced: 0, failed: 0 };
+    const auth = await createClient().auth.getSession();
+    const userId = auth.data.session?.user.id;
+    if (auth.error || !userId) return { synced: 0, failed: 0 };
     let synced = 0, failed = 0;
-    for (const original of await listOfflineOperations()) {
+    for (const original of await listOfflineOperations(userId)) {
       if (original.status === "failed" || original.nextAttemptAt > Date.now()) continue;
       const row = { ...original, status: "syncing" as const };
       await updateRow(row);

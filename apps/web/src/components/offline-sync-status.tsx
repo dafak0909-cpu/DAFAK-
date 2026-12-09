@@ -1,12 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { flushOfflineOperations, listOfflineOperations, recoverInterruptedOfflineOperations, retryFailedOfflineOperation, type QueuedOperation } from "@/lib/offline-queue";
 
 export function OfflineSyncStatus() {
   const [rows, setRows] = useState<QueuedOperation[]>([]);
   const [online, setOnline] = useState(true);
   async function refresh() {
-    try { setRows(await listOfflineOperations()); } catch { /* IndexedDB may be unavailable in private contexts. */ }
+    try {
+      const { data: { session } } = await createClient().auth.getSession();
+      setRows(session?.user ? await listOfflineOperations(session.user.id) : []);
+    } catch { /* IndexedDB or local auth storage may be unavailable. */ }
   }
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -19,6 +23,8 @@ export function OfflineSyncStatus() {
       }
     };
     const changed = () => { void refresh(); };
+    const authClient = createClient();
+    const { data: { subscription } } = authClient.auth.onAuthStateChange(() => { void sync(); });
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
     window.addEventListener("dafak:queue-change", changed);
@@ -27,6 +33,7 @@ export function OfflineSyncStatus() {
       window.removeEventListener("online", sync);
       window.removeEventListener("offline", sync);
       window.removeEventListener("dafak:queue-change", changed);
+      subscription.unsubscribe();
     };
   }, []);
   useEffect(() => {
