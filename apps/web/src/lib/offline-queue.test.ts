@@ -36,6 +36,7 @@ describe("offline operation validation", () => {
     expect(() => validateOfflineOperation({ kind: "expense", businessId: "b", title: " ", amount: 3, notes: null })).toThrow();
     expect(() => validateOfflineOperation({ kind: "invoice_payment", businessId: "b", invoiceId: "i", amount: 0, method: "cash", reference: null })).toThrow();
     expect(() => validateOfflineOperation({ kind: "invoice_payment", businessId: "b", invoiceId: "i", amount: 2, method: " ", reference: null })).toThrow();
+    expect(() => validateOfflineOperation({ kind: "supplier_payment", businessId: "b", purchaseId: "p", amount: 2, method: "", reference: null })).toThrow();
   });
   it("validates purchase totals and supplier identity", () => {
     const purchase: OfflineOperation = { kind: "purchase", businessId: "b", supplierId: "s", purchaseNumber: "P-1",
