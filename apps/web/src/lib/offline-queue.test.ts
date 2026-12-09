@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {isRetryableOfflineError,offlineRetryDelay} from "./offline-queue";
+import {isRetryableOfflineError,offlineRetryDelay,validateOfflineOperation,type OfflineOperation} from "./offline-queue";
 
 describe("offline transaction retry policy",()=>{
   it("retries temporary network failures only",()=>{
@@ -13,5 +13,32 @@ describe("offline transaction retry policy",()=>{
     expect(offlineRetryDelay(1)).toBe(120_000);
     expect(offlineRetryDelay(3)).toBe(480_000);
     expect(offlineRetryDelay(20)).toBe(6*60*60*1000);
+  });
+});
+
+describe("offline operation validation", () => {
+  const validSale: OfflineOperation = {
+    kind: "sales_invoice", businessId: "business-1", customerId: null, invoiceNumber: "INV-1",
+    items: [{ product_id: "product-1", description: "Item", quantity: 2, unit_price: 5 }],
+    paidAmount: 5, notes: null,
+  };
+  it("accepts a valid partially paid sales invoice", () => {
+    expect(() => validateOfflineOperation(validSale)).not.toThrow();
+  });
+  it("rejects empty or invalid invoice lines and overpayment", () => {
+    expect(() => validateOfflineOperation({ ...validSale, items: [] })).toThrow();
+    expect(() => validateOfflineOperation({ ...validSale, items: [{ ...validSale.items[0], quantity: 0 }] })).toThrow();
+    expect(() => validateOfflineOperation({ ...validSale, paidAmount: 11 })).toThrow();
+  });
+  it("rejects malformed expenses and payments", () => {
+    expect(() => validateOfflineOperation({ kind: "expense", businessId: "b", title: " ", amount: 3, notes: null })).toThrow();
+    expect(() => validateOfflineOperation({ kind: "invoice_payment", businessId: "b", invoiceId: "i", amount: 0, method: "cash", reference: null })).toThrow();
+  });
+  it("validates purchase totals and supplier identity", () => {
+    const purchase: OfflineOperation = { kind: "purchase", businessId: "b", supplierId: "s", purchaseNumber: "P-1",
+      items: [{ product_id: "p", quantity: 2, unit_cost: 4 }], paidAmount: 8, notes: null };
+    expect(() => validateOfflineOperation(purchase)).not.toThrow();
+    expect(() => validateOfflineOperation({ ...purchase, paidAmount: 9 })).toThrow();
+    expect(() => validateOfflineOperation({ ...purchase, supplierId: "" })).toThrow();
   });
 });
