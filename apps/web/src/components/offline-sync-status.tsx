@@ -29,6 +29,13 @@ export function OfflineSyncStatus() {
       window.removeEventListener("dafak:queue-change", changed);
     };
   }, []);
+  useEffect(() => {
+    if (!online) return;
+    const due = rows.filter(row => row.status === "pending").reduce((next, row) => Math.min(next, row.nextAttemptAt), Number.POSITIVE_INFINITY);
+    if (!Number.isFinite(due)) return;
+    const timer = window.setTimeout(() => { void flushOfflineOperations().then(refresh); }, Math.max(0, due - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [rows, online]);
   const pending = rows.filter(row => row.status !== "failed").length;
   const failed = rows.filter(row => row.status === "failed").length;
   if (!rows.length) return null;
