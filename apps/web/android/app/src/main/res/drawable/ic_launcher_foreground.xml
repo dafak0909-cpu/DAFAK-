@@ -31,10 +31,8 @@
             android:strokeWidth="3"
             android:strokeLineCap="round"
             android:pathData="M36,58 Q49,55 58,64 M70,64 Q82,55 94,58"/>
-        <group android:fillColor="#C49A45">
-            <path android:pathData="M31,25 L34,31 L41,32 L36,37 L37,44 L31,41 L25,44 L26,37 L21,32 L28,31 Z"/>
-            <path android:pathData="M64,17 L67,23 L74,24 L69,29 L70,36 L64,33 L58,36 L59,29 L54,24 L61,23 Z"/>
-            <path android:pathData="M97,25 L100,31 L107,32 L102,37 L103,44 L97,41 L91,44 L92,37 L87,32 L94,31 Z"/>
-        </group>
+        <path android:fillColor="#C49A45" android:pathData="M31,25 L34,31 L41,32 L36,37 L37,44 L31,41 L25,44 L26,37 L21,32 L28,31 Z"/>
+        <path android:fillColor="#C49A45" android:pathData="M64,17 L67,23 L74,24 L69,29 L70,36 L64,33 L58,36 L59,29 L54,24 L61,23 Z"/>
+        <path android:fillColor="#C49A45" android:pathData="M97,25 L100,31 L107,32 L102,37 L103,44 L97,41 L91,44 L92,37 L87,32 L94,31 Z"/>
     </group>
 </vector>
