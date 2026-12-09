@@ -7,6 +7,35 @@ export type OfflineOperation =
   | { kind: "invoice_payment"; businessId: string; invoiceId: string; amount: number; method: string; reference: string | null }
   | { kind: "supplier_payment"; businessId: string; purchaseId: string; amount: number; method: string; reference: string | null };
 
+
+export function validateOfflineOperation(operation: OfflineOperation): void {
+  if (!operation.businessId.trim()) throw new Error("Business is required for an offline operation.");
+  const positive = (value: number) => Number.isFinite(value) && value > 0;
+  const nonNegative = (value: number) => Number.isFinite(value) && value >= 0;
+  if (operation.kind === "expense") {
+    if (!operation.title.trim() || !positive(operation.amount)) throw new Error("Expense title and a positive amount are required.");
+    return;
+  }
+  if (operation.kind === "sales_invoice" || operation.kind === "purchase") {
+    if (!operation.items.length) throw new Error("At least one invoice item is required.");
+    const total = operation.items.reduce((sum, item) => {
+      const quantityValid = positive(item.quantity);
+      const priceValid = operation.kind === "sales_invoice" ? nonNegative(item.unit_price) : nonNegative(item.unit_cost);
+      if (!item.product_id.trim() || !quantityValid || !priceValid) throw new Error("Invoice items contain invalid product, quantity, or price values.");
+      return sum + item.quantity * (operation.kind === "sales_invoice" ? item.unit_price : item.unit_cost);
+    }, 0);
+    if (!Number.isFinite(total) || !nonNegative(operation.paidAmount) || operation.paidAmount > total) {
+      throw new Error("The paid amount must be between zero and the invoice total.");
+    }
+    if (operation.kind === "sales_invoice" && !operation.invoiceNumber.trim()) throw new Error("Invoice number is required.");
+    if (operation.kind === "purchase" && !operation.supplierId.trim()) throw new Error("Supplier is required.");
+    return;
+  }
+  if (!positive(operation.amount)) throw new Error("Payment amount must be a positive number.");
+  if (operation.kind === "invoice_payment" && !operation.invoiceId.trim()) throw new Error("Invoice is required.");
+  if (operation.kind === "supplier_payment" && !operation.purchaseId.trim()) throw new Error("Purchase is required.");
+}
+
 export type QueuedOperation = {
   id: string;
   requestId: string;
@@ -53,6 +82,7 @@ function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) =
 }
 
 export async function enqueueOfflineOperation(operation: OfflineOperation): Promise<QueuedOperation> {
+  validateOfflineOperation(operation);
   const auth = await createClient().auth.getSession();
   if (auth.error) throw auth.error;
   if (!auth.data.session?.user) throw new Error("سجّل الدخول قبل حفظ عملية للعمل دون اتصال.");
