@@ -14,5 +14,13 @@ Bilingual business and accounting platform for Sudanese merchants.
 4. Apply `supabase/migrations/0001_initial_schema.sql` to a fresh Supabase project.
 5. Run `npm run dev`.
 
+## Android packaging
+
+The app uses Capacitor 7 and a static Next.js export (`apps/web/out`). After installing dependencies, run `npm run build --workspace @dafak/web`, then `npm run cap:add:android --workspace @dafak/web` once, and `npm run cap:sync --workspace @dafak/web` after web changes. The native Android project and signed APK/AAB must be built with Android SDK/Gradle and release signing credentials; those artifacts are not yet present in this repository.
+
+## Supabase migrations
+
+Apply migrations `0001` through `0007` in filename order to a new Supabase project. Configure the private `subscription-proofs` Storage bucket/policies from migration `0006`. Create platform administrator records manually from the trusted Supabase SQL console in `public.platform_admins`; never expose that table to public signup.
+
 ## Important status
 The repository is under active implementation. Do not treat this foundation as a production release. Subscription review, complete business workflows, offline synchronization, administrative console, automated tests, Android packaging, deployment and production security review must be completed before release.
