@@ -1,5 +1,37 @@
 "use client";
-import {useEffect,useState} from "react";import Link from "next/link";import {createClient} from "@/lib/supabase/client";
-export default function Reports(){const [data,setData]=useState({sales:0,paid:0,receivable:0,expenses:0,invoiceCount:0}),[msg,setMsg]=useState("");
-useEffect(()=>{(async()=>{const db=createClient();const {data:{user}}=await db.auth.getUser();if(!user){location.href="/login";return;}const {data:m,error}=await db.from("business_members").select("business_id").eq("user_id",user.id).limit(1).maybeSingle();if(error)throw error;if(!m)throw Error("أنشئ نشاطك التجاري أولاً");const [i,e]=await Promise.all([db.from("invoices").select("total,paid_total").eq("business_id",m.business_id),db.from("expenses").select("amount").eq("business_id",m.business_id)]);if(i.error)throw i.error;if(e.error)throw e.error;const invoices=i.data||[],expenses=e.data||[];const sales=invoices.reduce((s,x)=>s+Number(x.total),0),paid=invoices.reduce((s,x)=>s+Number(x.paid_total),0),costs=expenses.reduce((s,x)=>s+Number(x.amount),0);setData({sales,paid,receivable:sales-paid,expenses:costs,invoiceCount:invoices.length});})().catch(e=>setMsg(e.message));},[]);
-const fmt=(n:number)=>n.toLocaleString("en-US",{maximumFractionDigits:2})+" SDG";return <main className="data-page" dir="rtl"><header className="data-head"><Link href="/">← دفعك | DAFAK</Link><span>التقارير · Reports</span></header><section className="data-wrap"><h1>ملخص التقارير · Business summary</h1><p>الأرقام التالية مجمعة من سجلات نشاطك المسجلة.</p>{msg&&<p className="data-error">{msg}</p>}<div className="report-grid">{[{label:"إجمالي المبيعات · Sales",value:fmt(data.sales)},{label:"المبالغ المحصلة · Collected",value:fmt(data.paid)},{label:"الرصيد المستحق · Receivables",value:fmt(data.receivable)},{label:"المصروفات المسجلة · Expenses",value:fmt(data.expenses)},{label:"عدد الفواتير · Invoices",value:String(data.invoiceCount)},{label:"الفرق النقدي قبل تكلفة البضاعة · Cash difference",value:fmt(data.paid-data.expenses)}].map(x=><article className="stat" key={x.label}><span>{x.label}</span><strong>{x.value}</strong></article>)}</div><p className="report-note">هذا ملخص تحصيل ومصروفات، وليس ربحاً محاسبياً نهائياً؛ لا يحتسب تكلفة البضاعة المباعة أو أرصدة افتتاحية.</p></section></main>}
+import {useEffect,useMemo,useState} from "react";
+import Link from "next/link";
+import {createClient} from "@/lib/supabase/client";
+import {calculateReportTotals,reportCsv,reportRange,type ReportPeriod,type ReportTotals} from "@/lib/reports";
+const empty:ReportTotals={sales:0,collected:0,receivables:0,expenses:0,purchases:0,supplierPaid:0,supplierPayables:0,invoiceCount:0};
+const labels:Record<ReportPeriod,string>={today:"اليوم · Today",week:"آخر 7 أيام · 7 days",month:"هذا الشهر · This month", "30days":"آخر 30 يوماً · 30 days"};
+export default function Reports(){
+ const [period,setPeriod]=useState<ReportPeriod>("month"),[data,setData]=useState(empty),[loading,setLoading]=useState(true),[msg,setMsg]=useState("");
+ const range=useMemo(()=>reportRange(period),[period]);
+ useEffect(()=>{let cancelled=false;(async()=>{
+  setLoading(true);setMsg("");
+  try{
+   const db=createClient();const {data:{user}}=await db.auth.getUser();
+   if(!user){location.href="/login";return;}
+   const {data:m,error:me}=await db.from("business_members").select("business_id").eq("user_id",user.id).limit(1).maybeSingle();
+   if(me)throw me;if(!m)throw Error("أنشئ نشاطك التجاري أولاً");
+   const [i,e,p]=await Promise.all([
+    db.from("invoices").select("total,paid_total").eq("business_id",m.business_id).gte("issued_at",range.start).lte("issued_at",range.end),
+    db.from("expenses").select("amount").eq("business_id",m.business_id).gte("spent_at",range.start).lte("spent_at",range.end),
+    db.from("purchases").select("total,paid_total").eq("business_id",m.business_id).gte("purchased_at",range.start).lte("purchased_at",range.end)
+   ]);
+   if(i.error)throw i.error;if(e.error)throw e.error;if(p.error)throw p.error;
+   if(!cancelled)setData(calculateReportTotals(i.data||[],e.data||[],p.data||[]));
+  }catch(error){if(!cancelled)setMsg(error instanceof Error?error.message:"تعذر تحميل التقرير");}
+  finally{if(!cancelled)setLoading(false);}
+ })();return()=>{cancelled=true;};},[period,range.start,range.end]);
+ const fmt=(n:number)=>n.toLocaleString("en-US",{maximumFractionDigits:2})+" SDG";
+ const metrics=[
+  ["إجمالي المبيعات · Sales",fmt(data.sales)],["المبالغ المحصلة · Collected",fmt(data.collected)],
+  ["ديون العملاء · Receivables",fmt(data.receivables)],["المصروفات · Expenses",fmt(data.expenses)],
+  ["المشتريات · Purchases",fmt(data.purchases)],["المسدد للموردين · Supplier paid",fmt(data.supplierPaid)],
+  ["ديون الموردين · Supplier payables",fmt(data.supplierPayables)],["عدد الفواتير · Invoices",String(data.invoiceCount)]
+ ];
+ function exportCsv(){const blob=new Blob([reportCsv(data)],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="dafak-report.csv";a.click();URL.revokeObjectURL(url);}
+ return <main className="data-page" dir="rtl"><header className="data-head"><Link href="/">← دفعك | DAFAK</Link><span>التقارير · Reports</span></header><section className="data-wrap"><div className="list-heading"><div><h1>التقارير المالية · Financial reports</h1><p>ملخص المبيعات والتحصيل والمشتريات والالتزامات حسب الفترة.</p></div><button className="primary-link" type="button" onClick={exportCsv} disabled={loading}>تصدير CSV · Excel</button></div><label className="report-period">الفترة · Period<select value={period} onChange={e=>setPeriod(e.target.value as ReportPeriod)}>{Object.entries(labels).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select></label>{msg&&<p className="data-error">{msg}</p>}{loading?<p className="data-empty">جارٍ إعداد التقرير…</p>:<><div className="report-grid">{metrics.map(([label,value])=><article className="stat" key={label}><span>{label}</span><strong>{value}</strong></article>)}</div><p className="report-note">تنبيه محاسبي: هذه مؤشرات حركة مالية للفترة وليست قائمة أرباح نهائية؛ لا يتم احتساب تكلفة البضاعة المباعة أو الأرصدة الافتتاحية أو مردودات المبيعات ضمن الربح.</p></>}</section></main>;
+}
