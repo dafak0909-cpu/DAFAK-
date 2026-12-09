@@ -9,7 +9,7 @@ Bilingual business and accounting platform for Sudanese merchants.
 - `supabase/tests`: pgTAP integration checks executed against a local Supabase database in CI.
 
 ## Local setup
-1. Install Node.js 20 or later.
+1. Install Node.js 22 or later.
 2. Run `npm install`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local` and set the Supabase project URL and public anon key.
 4. Apply every migration in `supabase/migrations` in ascending filename order (`0001` through `0019`; numbering gaps are intentional).
