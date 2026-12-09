@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {calculateReportTotals,reportCsv,reportRange} from "./reports";
+import {calculateReportTotals,fetchAllPages,reportCsv,reportRange} from "./reports";
 describe("DAFAK reports",()=>{
  it("calculates receivables and supplier payables separately",()=>{
   expect(calculateReportTotals([{total:100,paid_total:40}], [{amount:10}], [{total:70,paid_total:20}])).toEqual({
@@ -15,5 +15,21 @@ describe("DAFAK reports",()=>{
   const csv=reportCsv(calculateReportTotals([],[],[]));
   expect(csv.startsWith("\uFEFF")).toBe(true);
   expect(csv).toContain('"المبيعات"');
+ });
+});
+
+describe("paginated financial data",()=>{
+ it("loads every page instead of silently stopping at the API row limit",async()=>{
+  const calls:number[][]=[];
+  const rows=await fetchAllPages(async(from,to)=>{
+   calls.push([from,to]);
+   const all=[1,2,3,4,5];
+   return {data:all.slice(from,to+1),error:null};
+  },2);
+  expect(rows).toEqual([1,2,3,4,5]);
+  expect(calls).toEqual([[0,1],[2,3],[4,5]]);
+ });
+ it("stops and surfaces a page error",async()=>{
+  await expect(fetchAllPages(async()=>({data:null,error:new Error("permission denied")}),10)).rejects.toThrow("permission denied");
  });
 });
