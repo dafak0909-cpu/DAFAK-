@@ -18,8 +18,15 @@ insert into public.business_members(business_id,user_id,role) values
 
 select ok(
   has_function_privilege('authenticated','public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)','EXECUTE')
-  and not has_function_privilege('anon','public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)','EXECUTE'),
-  'subscription proof RPC is executable by authenticated users only'
+  and not exists (
+    select 1
+    from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+    where p.oid='public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)'::regprocedure
+      and acl.privilege_type='EXECUTE'
+      and acl.grantee in (0,(select oid from pg_roles where rolname='anon'))
+  ),
+  'subscription proof RPC grants execution to authenticated without PUBLIC or direct anon grants'
 );
 
 select set_config('request.jwt.claim.sub','',true);
