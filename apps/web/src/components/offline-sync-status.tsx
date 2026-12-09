@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { flushOfflineOperations, listOfflineOperations, recoverInterruptedOfflineOperations, retryFailedOfflineOperation, type QueuedOperation } from "@/lib/offline-queue";
 
 export function OfflineSyncStatus() {
   const [rows, setRows] = useState<QueuedOperation[]>([]);
   const [online, setOnline] = useState(true);
+  const reloadingAfterSync = useRef(false);
   async function refresh() {
     try {
       const { data: { session } } = await createClient().auth.getSession();
@@ -14,7 +15,8 @@ export function OfflineSyncStatus() {
   }
   async function syncAndRefresh() {
     const result = await flushOfflineOperations();
-    if (result.synced > 0 && typeof window !== "undefined") {
+    if (result.synced > 0 && typeof window !== "undefined" && !reloadingAfterSync.current) {
+      reloadingAfterSync.current = true;
       // Reload active data screens so their local snapshots reflect server-committed transactions.
       window.location.reload();
       return;
