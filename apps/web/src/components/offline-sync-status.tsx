@@ -14,11 +14,11 @@ export function OfflineSyncStatus() {
   }
   useEffect(() => {
     setOnline(navigator.onLine);
-    void recoverInterruptedOfflineOperations().then(async () => { if (navigator.onLine) await flushOfflineOperations(); await refresh(); });
+    void recoverInterruptedOfflineOperations().then(async () => { if (navigator.onLine) { try { await flushOfflineOperations(); } catch { /* Keep queued operations for the next retry. */ } await refresh(); }).catch(refresh);
     const sync = async () => {
       setOnline(navigator.onLine);
       if (navigator.onLine) {
-        await flushOfflineOperations();
+        try { await flushOfflineOperations(); } catch { /* Preserve the queue when local storage is temporarily unavailable. */ }
         await refresh();
       }
     };
@@ -40,7 +40,7 @@ export function OfflineSyncStatus() {
     if (!online) return;
     const due = rows.filter(row => row.status === "pending").reduce((next, row) => Math.min(next, row.nextAttemptAt), Number.POSITIVE_INFINITY);
     if (!Number.isFinite(due)) return;
-    const timer = window.setTimeout(() => { void flushOfflineOperations().then(refresh); }, Math.max(0, due - Date.now()));
+    const timer = window.setTimeout(() => { void flushOfflineOperations().then(refresh).catch(refresh); }, Math.max(0, due - Date.now()));
     return () => window.clearTimeout(timer);
   }, [rows, online]);
   const pending = rows.filter(row => row.status !== "failed").length;
@@ -48,6 +48,6 @@ export function OfflineSyncStatus() {
   if (!rows.length) return null;
   return <aside role="status" dir="rtl" style={{position:"fixed",zIndex:40,bottom:14,insetInline:14,maxWidth:560,marginInline:"auto",padding:"11px 15px",borderRadius:10,background:failed?"#fff1f0":"#eaf4f1",border:"1px solid #d7e8e2",color:"#243b53",boxShadow:"0 5px 22px #243b5318",fontSize:12}}>
     <strong>{online ? "حالة مزامنة دفعك · DAFAK sync" : "أنت تعمل دون اتصال · Offline"}</strong>
-    <span style={{display:"block",marginTop:4}}>{pending} عملية بانتظار المزامنة · {failed} عملية تحتاج مراجعة</span>{failed>0&&<button type="button" onClick={async()=>{for(const row of rows)if(row.status==="failed")await retryFailedOfflineOperation(row.id);await flushOfflineOperations();await refresh();}} style={{marginTop:8,border:0,borderRadius:7,padding:"7px 10px",background:"#243b53",color:"#fff",font:"inherit",cursor:"pointer"}}>إعادة محاولة العمليات الفاشلة · Retry</button>}
+    <span style={{display:"block",marginTop:4}}>{pending} عملية بانتظار المزامنة · {failed} عملية تحتاج مراجعة</span>{failed>0&&<button type="button" onClick={async()=>{for(const row of rows)if(row.status==="failed")await retryFailedOfflineOperation(row.id);try { await flushOfflineOperations(); } catch { /* Keep failed records visible. */ } await refresh();}} style={{marginTop:8,border:0,borderRadius:7,padding:"7px 10px",background:"#243b53",color:"#fff",font:"inherit",cursor:"pointer"}}>إعادة محاولة العمليات الفاشلة · Retry</button>}
   </aside>;
 }
