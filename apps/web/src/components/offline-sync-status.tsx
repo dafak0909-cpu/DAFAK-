@@ -34,15 +34,20 @@ export function OfflineSyncStatus() {
       }
     };
     const changed = () => { void refresh(); };
+    const becameVisible = () => { if (document.visibilityState === "visible" && navigator.onLine) void sync(); };
     const authClient = createClient();
     const { data: { subscription } } = authClient.auth.onAuthStateChange(() => { void sync(); });
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
+    window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", becameVisible);
     window.addEventListener("dafak:queue-change", changed);
     void refresh();
     return () => {
       window.removeEventListener("online", sync);
       window.removeEventListener("offline", sync);
+      window.removeEventListener("pageshow", sync);
+      document.removeEventListener("visibilitychange", becameVisible);
       window.removeEventListener("dafak:queue-change", changed);
       subscription.unsubscribe();
     };
