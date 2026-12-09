@@ -8,7 +8,6 @@ describe("offline transaction retry policy",()=>{
     expect(isRetryableOfflineError(new Error("Load failed"))).toBe(true);
     expect(isRetryableOfflineError(new Error("Network request failed"))).toBe(true);
     expect(isRetryableOfflineError(new Error("Insufficient stock"))).toBe(false);
-    expect(isRetryableOfflineError(new Error("Insufficient stock"))).toBe(false);
     expect(isRetryableOfflineError(new Error("Permission denied"))).toBe(false);
   });
   it("uses bounded exponential backoff",()=>{
