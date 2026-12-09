@@ -61,7 +61,7 @@ begin
  for v_item in select value from jsonb_array_elements(p_items) loop
   v_qty:=(v_item->>'quantity')::numeric; v_cost:=(v_item->>'unit_cost')::numeric; v_line:=round(v_qty*v_cost,2);
   select * into v_product from public.products where id=(v_item->>'product_id')::uuid and business_id=p_business_id and active for update;
-  update public.products set quantity=quantity+v_qty,cost_price=v_cost where id=v_product.id;
+  update public.products set quantity=quantity+v_qty,cost_price=case when quantity+v_qty>0 then round(((quantity*cost_price)+(v_qty*v_cost))/(quantity+v_qty),2) else v_cost end where id=v_product.id;
   insert into public.purchase_items(business_id,purchase_id,product_id,description,quantity,unit_cost,line_total)
   values(p_business_id,v_purchase,v_product.id,v_product.name,v_qty,v_cost,v_line);
   insert into public.stock_movements(business_id,product_id,quantity_delta,reason,reference_id)
