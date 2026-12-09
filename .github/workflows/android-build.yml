@@ -35,8 +35,7 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - run: npm install
-      - run: npm install --package-lock-only
+      - run: npm ci
       - run: npm run build --workspace @dafak/web
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
