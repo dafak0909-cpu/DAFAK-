@@ -10,7 +10,10 @@
     "dev": "npm run dev --workspace @dafak/web",
     "build": "npm run build --workspace @dafak/web",
     "typecheck": "npm run typecheck --workspace @dafak/web",
-    "test": "npm run test --workspace @dafak/web"
+    "test": "npm run test --workspace @dafak/web",
+    "cap:add:android": "npm run cap:add:android --workspace @dafak/web",
+    "cap:sync": "npm run cap:sync --workspace @dafak/web",
+    "android:build": "npm run android:build --workspace @dafak/web"
   },
   "engines": {
     "node": ">=20"
