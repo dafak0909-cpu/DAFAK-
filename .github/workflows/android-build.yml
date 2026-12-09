@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: android-actions/setup-android@v3
-      - run: npm ci
+      - run: npm install
       - run: npm run build --workspace @dafak/web
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
