@@ -16,26 +16,30 @@ export function validateOfflineOperation(operation: OfflineOperation): void {
     if (!operation.title.trim() || !positive(operation.amount)) throw new Error("Expense title and a positive amount are required.");
     return;
   }
-  if (operation.kind === "sales_invoice" || operation.kind === "purchase") {
-    if (!operation.items.length) throw new Error("At least one invoice item is required.");
-    const total = operation.items.reduce((sum, item) => {
-      const quantityValid = positive(item.quantity);
-      const priceValid = operation.kind === "sales_invoice" ? nonNegative(item.unit_price) : nonNegative(item.unit_cost);
-      if (!item.product_id.trim() || !quantityValid || !priceValid) throw new Error("Invoice items contain invalid product, quantity, or price values.");
-      return sum + item.quantity * (operation.kind === "sales_invoice" ? item.unit_price : item.unit_cost);
-    }, 0);
-    if (!Number.isFinite(total) || !nonNegative(operation.paidAmount) || operation.paidAmount > total) {
-      throw new Error("The paid amount must be between zero and the invoice total.");
+  if (operation.kind === "sales_invoice") {
+    if (!operation.invoiceNumber.trim() || !operation.items.length) throw new Error("Invoice number and at least one item are required.");
+    let total = 0;
+    for (const item of operation.items) {
+      if (!item.product_id.trim() || !positive(item.quantity) || !nonNegative(item.unit_price)) throw new Error("Invoice items contain invalid product, quantity, or price values.");
+      total += item.quantity * item.unit_price;
     }
-    if (operation.kind === "sales_invoice" && !operation.invoiceNumber.trim()) throw new Error("Invoice number is required.");
-    if (operation.kind === "purchase" && !operation.supplierId.trim()) throw new Error("Supplier is required.");
+    if (!Number.isFinite(total) || !nonNegative(operation.paidAmount) || operation.paidAmount > total) throw new Error("The paid amount must be between zero and the invoice total.");
+    return;
+  }
+  if (operation.kind === "purchase") {
+    if (!operation.supplierId.trim() || !operation.purchaseNumber.trim() || !operation.items.length) throw new Error("Supplier, purchase number, and at least one item are required.");
+    let total = 0;
+    for (const item of operation.items) {
+      if (!item.product_id.trim() || !positive(item.quantity) || !nonNegative(item.unit_cost)) throw new Error("Purchase items contain invalid product, quantity, or cost values.");
+      total += item.quantity * item.unit_cost;
+    }
+    if (!Number.isFinite(total) || !nonNegative(operation.paidAmount) || operation.paidAmount > total) throw new Error("The paid amount must be between zero and the purchase total.");
     return;
   }
   if (!positive(operation.amount)) throw new Error("Payment amount must be a positive number.");
   if (operation.kind === "invoice_payment" && !operation.invoiceId.trim()) throw new Error("Invoice is required.");
   if (operation.kind === "supplier_payment" && !operation.purchaseId.trim()) throw new Error("Purchase is required.");
 }
-
 export type QueuedOperation = {
   id: string;
   requestId: string;
