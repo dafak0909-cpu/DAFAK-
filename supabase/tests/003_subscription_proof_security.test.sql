@@ -1,0 +1,59 @@
+begin;
+select plan(4);
+
+insert into auth.users(
+  id,aud,role,email,encrypted_password,email_confirmed_at,
+  raw_app_meta_data,raw_user_meta_data,created_at,updated_at
+) values
+  ('12111111-1111-4111-8111-111111111111','authenticated','authenticated',
+   'subscription-member@dafak.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+  ('13111111-1111-4111-8111-111111111111','authenticated','authenticated',
+   'subscription-outsider@dafak.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
+
+insert into public.businesses(id,name) values
+  ('14111111-1111-4111-8111-111111111111','DAFAK subscription security test');
+
+insert into public.business_members(business_id,user_id,role) values
+  ('14111111-1111-4111-8111-111111111111','12111111-1111-4111-8111-111111111111','accountant');
+
+select ok(
+  has_function_privilege('authenticated','public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)','EXECUTE')
+  and not has_function_privilege('anon','public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)','EXECUTE'),
+  'subscription proof RPC is executable by authenticated users only'
+);
+
+select set_config('request.jwt.claim.sub','',true);
+select throws_ok(
+  $$select public.submit_subscription_proof_idempotent(
+    '15111111-1111-4111-8111-111111111111',
+    '14111111-1111-4111-8111-111111111111','monthly','Bankak',null,null,'invalid/path'
+  )$$,
+  'P0001',
+  'جلسة الدخول ومعرف الطلب مطلوبان',
+  'anonymous callers cannot submit subscription proofs'
+);
+
+select set_config('request.jwt.claim.sub','13111111-1111-4111-8111-111111111111',true);
+select throws_ok(
+  $$select public.submit_subscription_proof_idempotent(
+    '16111111-1111-4111-8111-111111111111',
+    '14111111-1111-4111-8111-111111111111','monthly','Bankak',null,null,'invalid/path'
+  )$$,
+  'P0001',
+  'يجب أن تكون مالك النشاط أو مديره',
+  'users outside the business cannot submit its subscription proof'
+);
+
+select set_config('request.jwt.claim.sub','12111111-1111-4111-8111-111111111111',true);
+select throws_ok(
+  $$select public.submit_subscription_proof_idempotent(
+    '17111111-1111-4111-8111-111111111111',
+    '14111111-1111-4111-8111-111111111111','monthly','Bankak',null,null,'invalid/path'
+  )$$,
+  'P0001',
+  'يجب أن تكون مالك النشاط أو مديره',
+  'accountants cannot submit subscription proofs'
+);
+
+select * from finish();
+rollback;
