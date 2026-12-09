@@ -19,10 +19,11 @@ export function validateOfflineOperation(operation: OfflineOperation): void {
     if (!Array.isArray(items) || items.length === 0) throw new Error("At least one valid item is required.");
     let total = 0;
     for (const item of items) {
-      const value = unitValue(item);
-      if (!item || !nonBlank(item.product_id) || !positive(item.quantity) || !nonNegative(value)) {
+      if (!item || !nonBlank(item.product_id) || !positive(item.quantity)) {
         throw new Error("Transaction items contain invalid product, quantity, or price values.");
       }
+      const value = unitValue(item);
+      if (!nonNegative(value)) throw new Error("Transaction items contain invalid product, quantity, or price values.");
       const lineTotal = item.quantity * value;
       if (!Number.isFinite(lineTotal) || !Number.isFinite(total + lineTotal)) {
         throw new Error("Transaction total is outside the supported numeric range.");
