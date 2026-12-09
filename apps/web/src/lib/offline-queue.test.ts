@@ -15,6 +15,9 @@ describe("offline transaction retry policy",()=>{
     expect(offlineRetryDelay(1)).toBe(120_000);
     expect(offlineRetryDelay(3)).toBe(480_000);
     expect(offlineRetryDelay(20)).toBe(6*60*60*1000);
+    expect(offlineRetryDelay(-4)).toBe(60_000);
+    expect(offlineRetryDelay(Number.NaN)).toBe(60_000);
+    expect(offlineRetryDelay(Number.POSITIVE_INFINITY)).toBe(60_000);
   });
 });
 
@@ -37,6 +40,18 @@ describe("offline operation validation", () => {
     expect(() => validateOfflineOperation({ kind: "invoice_payment", businessId: "b", invoiceId: "i", amount: 0, method: "cash", reference: null })).toThrow();
     expect(() => validateOfflineOperation({ kind: "invoice_payment", businessId: "b", invoiceId: "i", amount: 2, method: " ", reference: null })).toThrow();
     expect(() => validateOfflineOperation({ kind: "supplier_payment", businessId: "b", purchaseId: "p", amount: 2, method: "", reference: null })).toThrow();
+  });
+  it("rejects non-finite amounts and totals that overflow", () => {
+    expect(() => validateOfflineOperation({ ...validSale, paidAmount: Number.NaN })).toThrow();
+    expect(() => validateOfflineOperation({ ...validSale, items: [{ ...validSale.items[0], unit_price: Number.POSITIVE_INFINITY }] })).toThrow();
+    expect(() => validateOfflineOperation({ ...validSale, items: [{ ...validSale.items[0], quantity: Number.MAX_VALUE, unit_price: 2 }] })).toThrow();
+    expect(() => validateOfflineOperation({ kind: "expense", businessId: "b", title: "Rent", amount: Number.POSITIVE_INFINITY, notes: null })).toThrow();
+  });
+  it("rejects whitespace-only business and transaction identifiers", () => {
+    expect(() => validateOfflineOperation({ ...validSale, businessId: "  " })).toThrow();
+    expect(() => validateOfflineOperation({ ...validSale, invoiceNumber: "  " })).toThrow();
+    expect(() => validateOfflineOperation({ kind: "purchase", businessId: "b", supplierId: " ", purchaseNumber: "P-1",
+      items: [{ product_id: "p", quantity: 1, unit_cost: 2 }], paidAmount: 0, notes: null })).toThrow();
   });
   it("validates purchase totals and supplier identity", () => {
     const purchase: OfflineOperation = { kind: "purchase", businessId: "b", supplierId: "s", purchaseNumber: "P-1",
