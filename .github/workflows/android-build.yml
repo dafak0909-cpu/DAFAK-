@@ -47,3 +47,13 @@ jobs:
           path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Package generated native Android source
+        run: |
+          cd apps/web
+          zip -qr "$RUNNER_TEMP/dafak-android-native-source.zip" android -x "android/.gradle/*" "android/app/build/*" "android/build/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dafak-android-native-source
+          path: ${{ runner.temp }}/dafak-android-native-source.zip
+          if-no-files-found: error
+          retention-days: 14
