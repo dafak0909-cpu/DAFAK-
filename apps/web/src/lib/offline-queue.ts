@@ -4,6 +4,7 @@ export type OfflineOperation =
   | { kind: "sales_invoice"; businessId: string; customerId: string | null; invoiceNumber: string; items: Array<{ product_id: string; description: string; quantity: number; unit_price: number }>; paidAmount: number; notes: string | null }
   | { kind: "expense"; businessId: string; title: string; amount: number; notes: string | null }
   | { kind: "purchase"; businessId: string; supplierId: string; purchaseNumber: string; items: Array<{ product_id: string; quantity: number; unit_cost: number }>; paidAmount: number; notes: string | null }
+  | { kind: "invoice_payment"; businessId: string; invoiceId: string; amount: number; method: string; reference: string | null }
   | { kind: "supplier_payment"; businessId: string; purchaseId: string; amount: number; method: string; reference: string | null };
 
 export type QueuedOperation = {
@@ -99,6 +100,12 @@ async function execute(operation: OfflineOperation, requestId: string): Promise<
         p_request_id: requestId, p_business_id: operation.businessId, p_supplier_id: operation.supplierId,
         p_purchase_number: operation.purchaseNumber, p_items: operation.items,
         p_paid_amount: operation.paidAmount, p_notes: operation.notes,
+      });
+      break;
+    case "invoice_payment":
+      result = await db.rpc("record_invoice_payment_idempotent", {
+        p_request_id: requestId, p_business_id: operation.businessId, p_invoice_id: operation.invoiceId,
+        p_amount: operation.amount, p_method: operation.method, p_reference: operation.reference,
       });
       break;
     case "supplier_payment":
