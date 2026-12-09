@@ -20,7 +20,7 @@ The app uses Capacitor 7 and a static Next.js export (`apps/web/out`). After ins
 
 ## Supabase migrations
 
-Apply migrations `0001` through `0007` in filename order to a new Supabase project. Configure the private `subscription-proofs` Storage bucket/policies from migration `0006`. Create platform administrator records manually from the trusted Supabase SQL console in `public.platform_admins`; never expose that table to public signup.
+Apply migrations `0001` through `0012` in filename order to a new Supabase project. Configure the private `subscription-proofs` Storage bucket/policies from migration `0006`. Create platform administrator records manually from the trusted Supabase SQL console in `public.platform_admins`; never expose that table to public signup.
 
 ## Important status
 The repository is under active implementation. Do not treat this foundation as a production release. Subscription review, complete business workflows, offline synchronization, administrative console, automated tests, Android packaging, deployment and production security review must be completed before release.
