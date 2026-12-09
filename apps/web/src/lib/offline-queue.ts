@@ -79,7 +79,7 @@ function isRetryable(error: unknown): boolean {
 
 async function execute(operation: OfflineOperation, requestId: string): Promise<void> {
   const db = createClient();
-  let result: { error: { message: string } | null };
+  let result: { error: { message: string } | null } = { error: null };
   switch (operation.kind) {
     case "sales_invoice":
       result = await db.rpc("create_sales_invoice_idempotent", {
