@@ -22,7 +22,7 @@ drop policy if exists payment_records_member_select on public.payment_records;
 create policy "business owners view payment records" on public.payment_records for select to authenticated using(public.is_business_member(business_id));
 create policy "business owners submit payment records" on public.payment_records for insert to authenticated with check(public.has_business_role(business_id,array['owner','manager']::public.member_role[]) and status='pending');
 drop policy if exists "platform admins review payment records" on public.payment_records;
-create policy "platform admins review payment records" on public.payment_records for update to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());
+create policy "platform admins review payment records" on public.payment_records for update to authenticated using(exists(select 1 from public.platform_admins a where a.user_id=auth.uid())) with check(exists(select 1 from public.platform_admins a where a.user_id=auth.uid()));
 -- Product price and inventory changes are made through controlled stock functions; do not allow employee direct update.
 drop policy if exists products_staff_update on public.products;
 drop policy if exists products_manager_delete on public.products;
