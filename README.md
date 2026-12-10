@@ -21,7 +21,7 @@ The app uses Capacitor 7 and a static Next.js export (`apps/web/out`). After ins
 
 ## Offline behavior currently implemented
 
-- Static assets and previously visited app routes are cached by the service worker.
+- Static assets and previously visited app routes are cached by the service worker with hard limits of 80 entries, 4 MiB per response and 24 MiB total; older non-shell entries are evicted first.
 - Tenant-scoped snapshots of the product/customer catalog, expenses, purchases/suppliers and receivables are stored locally after a successful online visit. Offline access checks the cached signed-in user and business association.
 - A typed IndexedDB outbox accepts sales invoices, invoice collections, expenses, purchase receipts and supplier payments while offline.
 - Queued operations are replayed through the matching server-side idempotent Supabase RPCs when the app starts online or connectivity returns. Temporary network failures use bounded exponential backoff; permanent failures remain visible for manual retry.
