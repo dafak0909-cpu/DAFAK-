@@ -38,7 +38,7 @@ export function validateAccountRegistration(input: {
 
 export function validateLoginCredentials(emailValue: string, password: string): string | null {
   const email = emailValue.trim();
-  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return "أدخل بريداً إلكترونياً صحيحاً.";
   }
   if (password.length === 0 || password.length > 128) {
