@@ -44,3 +44,20 @@ describe("account registration validation", () => {
     expect(validateAccountRegistration(valid)).toBeNull();
   });
 });
+
+describe("login credential validation", () => {
+  it("accepts trimmed email and a non-empty password", async () => {
+    const { validateLoginCredentials } = await import("./registration-validation");
+    expect(validateLoginCredentials(" user@example.com ", "password")).toBeNull();
+  });
+  it("rejects malformed and oversized email addresses", async () => {
+    const { validateLoginCredentials } = await import("./registration-validation");
+    expect(validateLoginCredentials("bad-email", "password")).toMatch(/بريداً/);
+    expect(validateLoginCredentials("a".repeat(250) + "@b.com", "password")).toMatch(/بريداً/);
+  });
+  it("rejects empty or excessively long passwords", async () => {
+    const { validateLoginCredentials } = await import("./registration-validation");
+    expect(validateLoginCredentials("user@example.com", "")).toMatch(/كلمة المرور/);
+    expect(validateLoginCredentials("user@example.com", "p".repeat(129))).toMatch(/كلمة المرور/);
+  });
+});
