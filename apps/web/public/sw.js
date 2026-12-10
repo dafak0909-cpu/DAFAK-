@@ -23,7 +23,7 @@ self.addEventListener("fetch",event=>{
   return;
  }
  if(req.mode==="navigate"){
-  event.respondWith(fetch(req).then(res=>{
+  event.respondWith(fetch(req).then(async res=>{
    if(res.ok){const copy=res.clone();cacheBounded(req,copy);}
    return res;
   }).catch(async()=>{
