@@ -35,16 +35,6 @@ insert into public.expenses(id,business_id,title,amount) values
   ('28111111-1111-4111-8111-111111111111','23111111-1111-4111-8111-111111111111','Expense A',10),
   ('28222222-2222-4222-8222-222222222222','23222222-2222-4222-8222-222222222222','Expense B',10);
 
-set local role authenticated;
-select set_config('request.jwt.claim.sub','21111111-1111-4111-8111-111111111111',true);
-
-select is((select count(*)::int from public.businesses),1,'business list is isolated to the signed-in tenant');
-select is((select count(*)::int from public.customers),1,'customer records are isolated to the signed-in tenant');
-select is((select count(*)::int from public.suppliers),1,'supplier records are isolated to the signed-in tenant');
-select is((select count(*)::int from public.products),1,'product and inventory records are isolated to the signed-in tenant');
-select is((select count(*)::int from public.invoices),1,'sales invoices are isolated to the signed-in tenant');
-select is((select count(*)::int from public.expenses),1,'expense records are isolated to the signed-in tenant');
-
 insert into public.purchases(id,business_id,supplier_id,purchase_number,subtotal,total,paid_total,status) values
   ('29111111-1111-4111-8111-111111111111','23111111-1111-4111-8111-111111111111','25111111-1111-4111-8111-111111111111','PA-001',10,10,0,'unpaid'),
   ('29222222-2222-4222-8222-222222222222','23222222-2222-4222-8222-222222222222','25222222-2222-4222-8222-222222222222','PB-001',10,10,0,'unpaid');
@@ -54,6 +44,16 @@ insert into public.purchase_items(id,business_id,purchase_id,product_id,descript
 insert into public.supplier_payments(id,business_id,purchase_id,amount,method) values
   ('2b111111-1111-4111-8111-111111111111','23111111-1111-4111-8111-111111111111','29111111-1111-4111-8111-111111111111',2,'cash'),
   ('2b222222-2222-4222-8222-222222222222','23222222-2222-4222-8222-222222222222','29222222-2222-4222-8222-222222222222',2,'cash');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','21111111-1111-4111-8111-111111111111',true);
+
+select is((select count(*)::int from public.businesses),1,'business list is isolated to the signed-in tenant');
+select is((select count(*)::int from public.customers),1,'customer records are isolated to the signed-in tenant');
+select is((select count(*)::int from public.suppliers),1,'supplier records are isolated to the signed-in tenant');
+select is((select count(*)::int from public.products),1,'product and inventory records are isolated to the signed-in tenant');
+select is((select count(*)::int from public.invoices),1,'sales invoices are isolated to the signed-in tenant');
+select is((select count(*)::int from public.expenses),1,'expense records are isolated to the signed-in tenant');
 
 select is((select count(*)::int from public.purchases),1,'purchase records are isolated to the signed-in tenant');
 select is((select count(*)::int from public.purchase_items),1,'purchase line items are isolated to the signed-in tenant');
