@@ -3,6 +3,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { validateLoginCredentials } from "@/lib/registration-validation";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,6 +15,11 @@ export default function LoginPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    const validationError = validateLoginCredentials(email, password);
+    if (validationError) {
+      setMessage(validationError);
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -47,12 +53,12 @@ export default function LoginPage() {
         <p>أدخل بيانات حسابك للوصول إلى نشاطك التجاري.</p>
         <label>
           البريد الإلكتروني
-          <input type="email" autoComplete="email" inputMode="email" required value={email}
+          <input type="email" autoComplete="email" inputMode="email" maxLength={254} required value={email}
             onChange={event => setEmail(event.target.value)} dir="ltr" />
         </label>
         <label>
           كلمة المرور
-          <input type="password" autoComplete="current-password" required value={password}
+          <input type="password" autoComplete="current-password" maxLength={128} required value={password}
             onChange={event => setPassword(event.target.value)} />
         </label>
         {message && <div className="auth-error" role="alert" aria-live="polite">{message}</div>}
