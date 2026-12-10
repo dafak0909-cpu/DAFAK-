@@ -24,6 +24,8 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: build-time-placeholder
+      - name: Verify static web export routes and PWA assets
+        run: npm run verify:export --workspace @dafak/web
   database-migrations:
     runs-on: ubuntu-latest
     timeout-minutes: 25
