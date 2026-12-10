@@ -35,3 +35,14 @@ export function validateAccountRegistration(input: {
   }
   return null;
 }
+
+export function validateLoginCredentials(emailValue: string, password: string): string | null {
+  const email = emailValue.trim();
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return "أدخل بريداً إلكترونياً صحيحاً.";
+  }
+  if (password.length === 0 || password.length > 128) {
+    return "أدخل كلمة المرور (بحد أقصى 128 حرفاً).";
+  }
+  return null;
+}
