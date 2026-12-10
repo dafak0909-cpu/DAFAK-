@@ -5,6 +5,25 @@ const MAX_SNAPSHOT_BYTES = 1024 * 1024;
 const MAX_SNAPSHOTS = 12;
 const SNAPSHOT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+export function isOfflineSnapshotFresh(savedAt: number, now = Date.now()): boolean {
+  return Number.isFinite(savedAt) && Number.isFinite(now) && savedAt <= now && savedAt >= now - SNAPSHOT_TTL_MS;
+}
+
+export function isOfflineSnapshotWithinSizeLimit(serialized: string): boolean {
+  return new TextEncoder().encode(serialized).byteLength <= MAX_SNAPSHOT_BYTES;
+}
+
+export function selectOfflineSnapshotsToKeep<T extends { key: string; savedAt: number }>(
+  snapshots: T[],
+  currentKey: string,
+  now = Date.now(),
+): T[] {
+  return snapshots
+    .filter(item => item.key !== currentKey && isOfflineSnapshotFresh(item.savedAt, now))
+    .sort((a, b) => b.savedAt - a.savedAt)
+    .slice(0, MAX_SNAPSHOTS - 1);
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
@@ -18,7 +37,7 @@ function openDb(): Promise<IDBDatabase> {
 }
 export async function saveOfflineSnapshot<T>(businessId: string, name: string, value: T): Promise<void> {
   const serialized = JSON.stringify(value);
-  if (serialized === undefined || new TextEncoder().encode(serialized).byteLength > MAX_SNAPSHOT_BYTES) return;
+  if (serialized === undefined || !isOfflineSnapshotWithinSizeLimit(serialized)) return;
   const now = Date.now();
   const key = businessId + ":" + name;
   const db = await openDb();
@@ -27,9 +46,8 @@ export async function saveOfflineSnapshot<T>(businessId: string, name: string, v
     const store = tx.objectStore(STORE);
     const all = store.getAll();
     all.onsuccess = () => {
-      const snapshots = (all.result as Snapshot<unknown>[]).filter(item => item.key !== key && item.savedAt >= now - SNAPSHOT_TTL_MS);
-      snapshots.sort((a, b) => b.savedAt - a.savedAt);
-      const keep = snapshots.slice(0, MAX_SNAPSHOTS - 1);
+      const snapshots = selectOfflineSnapshotsToKeep(all.result as Snapshot<unknown>[], key, now);
+      const keep = snapshots;
       for (const stale of (all.result as Snapshot<unknown>[])) {
         if (stale.key !== key && !keep.some(item => item.key === stale.key)) store.delete(stale.key);
       }
@@ -49,7 +67,7 @@ export async function readOfflineSnapshot<T>(businessId: string, name: string): 
     let value: T | null = null;
     request.onsuccess = () => {
       const snapshot = request.result as Snapshot<T> | undefined;
-      value = snapshot && snapshot.savedAt >= Date.now() - SNAPSHOT_TTL_MS ? snapshot.value : null;
+      value = snapshot && isOfflineSnapshotFresh(snapshot.savedAt) ? snapshot.value : null;
     };
     request.onerror = () => { db.close(); reject(request.error); };
     tx.oncomplete = () => { db.close(); resolve(value); };
