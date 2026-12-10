@@ -24,7 +24,7 @@ self.addEventListener("fetch",event=>{
  }
  if(req.mode==="navigate"){
   event.respondWith(fetch(req).then(res=>{
-   if(res.ok){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}
+   if(res.ok){const copy=res.clone();cacheBounded(req,copy);}
    return res;
   }).catch(async()=>{
    const cached=await caches.match(req);
