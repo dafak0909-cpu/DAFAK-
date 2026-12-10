@@ -12,7 +12,7 @@ Bilingual business and accounting platform for Sudanese merchants.
 1. Install Node.js 22 or later.
 2. Run `npm install`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local` and set the Supabase project URL and public anon key.
-4. Apply every migration in `supabase/migrations` in ascending filename order (`0001` through `0019`; numbering gaps are intentional).
+4. Apply every migration in `supabase/migrations` in ascending filename order (`0001` through `0020`; numbering gaps are intentional).
 5. Run `npm run dev`.
 
 ## Android packaging
@@ -33,4 +33,4 @@ The app uses Capacitor 7 and a static Next.js export (`apps/web/out`). After ins
 
 GitHub Actions runs web type-checking, Vitest tests, a production static build, a clean local Supabase migration reset, and pgTAP database tests. The pgTAP suite covers idempotent financial operations, subscription proof authorization and retry behavior, and storage constraints, including changed-payload rejection, single stock/ledger updates, and duplicate-line oversell protection. CI results must be checked for the latest commit before treating these tests as passing. These local CI checks do not mean migrations have been applied to a live production Supabase project. Configure the private `subscription-proofs` Storage bucket and policies from migration `0006`. Create platform administrator records only from the trusted Supabase SQL console in `public.platform_admins`; never expose that table to public signup.
 
-The repository remains a development build, not a production release. Not yet completed or verified: comprehensive end-to-end acceptance tests, full offline coverage and conflict resolution, production Supabase configuration, web hosting/deployment, a persistent Android native source module, signed Android release APK/AAB, production security review, and final release acceptance. Do not distribute this repository or its debug APK as a finished application.
+The repository remains a development build, not a production release. Not yet completed or verified: comprehensive end-to-end acceptance tests, full offline coverage and conflict resolution, production Supabase configuration, web hosting/deployment, signed Android release APK/AAB, production security review, and final release acceptance. Do not distribute this repository or its debug APK as a finished application.
