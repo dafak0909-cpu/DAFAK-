@@ -22,3 +22,7 @@ file_size_limit = "50MiB"
 enabled = true
 site_url = "http://127.0.0.1:3000"
 enable_signup = true
+
+# Email testing is not required by the database suite; avoid binding a shared CI host port.
+[inbucket]
+enabled = false
