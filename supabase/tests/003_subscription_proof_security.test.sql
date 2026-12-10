@@ -1,5 +1,5 @@
 begin;
-select plan(4);
+select plan(5);
 
 insert into auth.users(
   id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -17,7 +17,14 @@ insert into public.business_members(business_id,user_id,role) values
   ('14111111-1111-4111-8111-111111111111','12111111-1111-4111-8111-111111111111','accountant');
 
 select ok(
-  has_function_privilege('authenticated','public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)','EXECUTE')
+  exists (
+    select 1
+    from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+    where p.oid='public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)'::regprocedure
+      and acl.grantee=(select oid from pg_roles where rolname='authenticated')
+      and acl.privilege_type='EXECUTE'
+  )
   and not exists (
     select 1
     from pg_proc p
@@ -26,7 +33,13 @@ select ok(
       and acl.privilege_type='EXECUTE'
       and acl.grantee in (0,(select oid from pg_roles where rolname='anon'))
   ),
-  'subscription proof RPC grants execution to authenticated without PUBLIC or direct anon grants'
+  'subscription proof RPC has a direct authenticated grant and no PUBLIC or anon grant'
+);
+
+select is(
+  (select file_size_limit::bigint from storage.buckets where id='subscription-proofs'),
+  5242880::bigint,
+  'subscription proof storage enforces a five MiB per-file limit'
 );
 
 select set_config('request.jwt.claim.sub','',true);
