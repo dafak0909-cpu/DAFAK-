@@ -29,9 +29,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
+        id: setup_cli
         with:
-          version: latest
+          version: v2.stable
       - name: Start local Supabase services
         run: supabase start
       - name: Apply every migration to a clean local database
@@ -39,5 +40,5 @@ jobs:
       - name: Run database integration smoke tests
         run: supabase test db
       - name: Stop local Supabase services
-        if: always()
+        if: always() && steps.setup_cli.outcome == 'success'
         run: supabase stop --no-backup
