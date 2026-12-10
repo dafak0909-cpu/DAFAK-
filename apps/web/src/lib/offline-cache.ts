@@ -1,8 +1,8 @@
 type Snapshot<T> = { key: string; businessId: string; value: T; savedAt: number };
 const DB_NAME = "dafak-offline-data-v1";
 const STORE = "snapshots";
-const MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
-const MAX_SNAPSHOTS = 30;
+const MAX_SNAPSHOT_BYTES = 1024 * 1024;
+const MAX_SNAPSHOTS = 12;
 const SNAPSHOT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function openDb(): Promise<IDBDatabase> {
