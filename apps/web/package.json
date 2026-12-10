@@ -10,7 +10,8 @@
     "test": "vitest run",
     "cap:add:android": "cap add android",
     "cap:sync": "cap sync android",
-    "android:build": "cd android && ./gradlew assembleRelease"
+    "android:build": "cd android && ./gradlew assembleRelease",
+    "verify:export": "node scripts/verify-static-export.mjs"
   },
   "dependencies": {
     "next": "^15.2.0",
