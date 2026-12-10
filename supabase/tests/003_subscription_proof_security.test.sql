@@ -17,13 +17,10 @@ insert into public.business_members(business_id,user_id,role) values
   ('14111111-1111-4111-8111-111111111111','12111111-1111-4111-8111-111111111111','accountant');
 
 select ok(
-  exists (
-    select 1
-    from pg_proc p
-    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
-    where p.oid='public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)'::regprocedure
-      and acl.grantee=(select oid from pg_roles where rolname='authenticated')
-      and acl.privilege_type='EXECUTE'
+  has_function_privilege(
+    'authenticated',
+    'public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)'::regprocedure,
+    'EXECUTE'
   )
   and not exists (
     select 1
@@ -33,7 +30,7 @@ select ok(
       and acl.privilege_type='EXECUTE'
       and acl.grantee in (0,(select oid from pg_roles where rolname='anon'))
   ),
-  'subscription proof RPC has a direct authenticated grant and no PUBLIC or anon grant'
+  'subscription proof RPC is executable by authenticated but not PUBLIC or anon'
 );
 
 select is(
