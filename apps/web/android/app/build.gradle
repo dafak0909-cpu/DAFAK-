@@ -32,10 +32,9 @@ android {
     }
     buildTypes {
         release {
-            if (!hasReleaseSigning) {
-                throw new GradleException("Release signing is not configured. Set the protected Android signing environment variables.")
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
             }
-            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -69,4 +68,15 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+
+tasks.configureEach { task ->
+    if (task.name in ["assembleRelease", "bundleRelease"]) {
+        task.doFirst {
+            if (!hasReleaseSigning) {
+                throw new GradleException("Release signing is not configured. Set the protected Android signing environment variables.")
+            }
+        }
+    }
 }
