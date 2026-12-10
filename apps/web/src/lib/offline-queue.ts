@@ -72,6 +72,19 @@ export type QueuedOperation = {
 const DB_NAME = "dafak-offline-outbox-v2";
 const STORE = "operations";
 const MAX_ATTEMPTS = 8;
+export const MAX_QUEUED_OPERATIONS = 100;
+export const MAX_OFFLINE_OPERATION_BYTES = 512 * 1024;
+
+export function validateOfflineQueueCapacity(currentCount: number, operation: OfflineOperation): void {
+  if (!Number.isInteger(currentCount) || currentCount < 0) throw new Error("Invalid offline queue count.");
+  const size = new TextEncoder().encode(JSON.stringify(operation)).byteLength;
+  if (size > MAX_OFFLINE_OPERATION_BYTES) {
+    throw new Error("حجم العملية كبير جداً للحفظ دون اتصال. قلّل عدد الأصناف أو الملاحظات.");
+  }
+  if (currentCount >= MAX_QUEUED_OPERATIONS) {
+    throw new Error("وصلت قائمة العمليات دون اتصال إلى 100 عملية. اتصل بالإنترنت لمزامنتها قبل إضافة عمليات جديدة.");
+  }
+}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -112,7 +125,25 @@ export async function enqueueOfflineOperation(operation: OfflineOperation): Prom
     id: crypto.randomUUID(), requestId: crypto.randomUUID(), userId: auth.data.session.user.id, operation,
     createdAt: now, attempts: 0, nextAttemptAt: now, status: "pending", lastError: null,
   };
-  await transact("readwrite", store => store.add(row));
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    let validationError: Error | null = null;
+    const count = store.count();
+    count.onsuccess = () => {
+      try {
+        validateOfflineQueueCapacity(count.result, operation);
+        store.add(row);
+      } catch (error) {
+        validationError = error instanceof Error ? error : new Error("تعذر حفظ العملية دون اتصال");
+      }
+    };
+    count.onerror = () => { validationError = count.error instanceof Error ? count.error : new Error("تعذر فحص قائمة العمليات"); };
+    tx.oncomplete = () => { db.close(); validationError ? reject(validationError) : resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error ?? validationError ?? new Error("Offline queue transaction failed")); };
+    tx.onabort = () => { db.close(); reject(tx.error ?? validationError ?? new Error("Offline queue transaction aborted")); };
+  });
   if (typeof window !== "undefined") window.dispatchEvent(new Event("dafak:queue-change"));
   return row;
 }
