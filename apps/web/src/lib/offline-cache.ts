@@ -29,10 +29,9 @@ export async function saveOfflineSnapshot<T>(businessId: string, name: string, v
     all.onsuccess = () => {
       const snapshots = (all.result as Snapshot<unknown>[]).filter(item => item.key !== key && item.savedAt >= now - SNAPSHOT_TTL_MS);
       snapshots.sort((a, b) => b.savedAt - a.savedAt);
+      const keep = snapshots.slice(0, MAX_SNAPSHOTS - 1);
       for (const stale of (all.result as Snapshot<unknown>[])) {
-        if (stale.key !== key && (stale.savedAt < now - SNAPSHOT_TTL_MS || !snapshots.some(item => item.key === stale.key))) {
-          store.delete(stale.key);
-        }
+        if (stale.key !== key && !keep.some(item => item.key === stale.key)) store.delete(stale.key);
       }
       store.put({ key, businessId, value, savedAt: now } satisfies Snapshot<T>);
     };
