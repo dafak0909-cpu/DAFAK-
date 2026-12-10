@@ -74,15 +74,19 @@ const STORE = "operations";
 const MAX_ATTEMPTS = 8;
 export const MAX_QUEUED_OPERATIONS = 100;
 export const MAX_OFFLINE_OPERATION_BYTES = 512 * 1024;
+export const MAX_OFFLINE_QUEUE_BYTES = 10 * 1024 * 1024;
 
-export function validateOfflineQueueCapacity(currentCount: number, operation: OfflineOperation): void {
-  if (!Number.isInteger(currentCount) || currentCount < 0) throw new Error("Invalid offline queue count.");
+export function validateOfflineQueueCapacity(currentCount: number, operation: OfflineOperation, currentBytes = 0): void {
+  if (!Number.isInteger(currentCount) || currentCount < 0 || !Number.isFinite(currentBytes) || currentBytes < 0) throw new Error("Invalid offline queue size.");
   const size = new TextEncoder().encode(JSON.stringify(operation)).byteLength;
   if (size > MAX_OFFLINE_OPERATION_BYTES) {
     throw new Error("حجم العملية كبير جداً للحفظ دون اتصال. قلّل عدد الأصناف أو الملاحظات.");
   }
   if (currentCount >= MAX_QUEUED_OPERATIONS) {
     throw new Error("وصلت قائمة العمليات دون اتصال إلى 100 عملية. اتصل بالإنترنت لمزامنتها قبل إضافة عمليات جديدة.");
+  }
+  if (currentBytes + size > MAX_OFFLINE_QUEUE_BYTES) {
+    throw new Error("وصلت مساحة العمليات غير المتصلة إلى 10 ميجابايت. اتصل بالإنترنت لمزامنتها قبل إضافة عمليات جديدة.");
   }
 }
 
@@ -130,16 +134,19 @@ export async function enqueueOfflineOperation(operation: OfflineOperation): Prom
     const tx = db.transaction(STORE, "readwrite");
     const store = tx.objectStore(STORE);
     let validationError: Error | null = null;
-    const count = store.count();
-    count.onsuccess = () => {
+    const existing = store.getAll();
+    existing.onsuccess = () => {
       try {
-        validateOfflineQueueCapacity(count.result, operation);
+        const rows = existing.result as QueuedOperation[];
+        const encoder = new TextEncoder();
+        const currentBytes = rows.reduce((total, item) => total + encoder.encode(JSON.stringify(item.operation)).byteLength, 0);
+        validateOfflineQueueCapacity(rows.length, operation, currentBytes);
         store.add(row);
       } catch (error) {
         validationError = error instanceof Error ? error : new Error("تعذر حفظ العملية دون اتصال");
       }
     };
-    count.onerror = () => { validationError = count.error instanceof Error ? count.error : new Error("تعذر فحص قائمة العمليات"); };
+    existing.onerror = () => { validationError = existing.error instanceof Error ? existing.error : new Error("تعذر فحص قائمة العمليات"); };
     tx.oncomplete = () => { db.close(); validationError ? reject(validationError) : resolve(); };
     tx.onerror = () => { db.close(); reject(tx.error ?? validationError ?? new Error("Offline queue transaction failed")); };
     tx.onabort = () => { db.close(); reject(tx.error ?? validationError ?? new Error("Offline queue transaction aborted")); };
