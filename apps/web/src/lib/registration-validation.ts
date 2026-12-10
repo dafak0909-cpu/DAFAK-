@@ -21,12 +21,12 @@ export function validateAccountRegistration(input: {
   }
   const businessNameError = validateBusinessName(input.businessName);
   if (businessNameError) return businessNameError;
-  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return "أدخل بريداً إلكترونياً صحيحاً.";
   }
   if (phone) {
-    const digits = phone.replace(/\\D/g, "");
-    if (!/^[+\\d\\s().-]+$/.test(phone) || digits.length < 6 || digits.length > 20) {
+    const digits = phone.replace(/\D/g, "");
+    if (!/^[+\d\s().-]+$/.test(phone) || digits.length < 6 || digits.length > 20) {
       return "رقم الهاتف غير صحيح؛ استخدم رمز الدولة عند الحاجة.";
     }
   }
