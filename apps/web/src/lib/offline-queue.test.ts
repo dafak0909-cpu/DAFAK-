@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {isRetryableOfflineError,offlineRetryDelay,validateOfflineOperation,validateOfflineQueueCapacity,MAX_QUEUED_OPERATIONS,MAX_OFFLINE_OPERATION_BYTES,type OfflineOperation} from "./offline-queue";
+import {isRetryableOfflineError,offlineRetryDelay,validateOfflineOperation,validateOfflineQueueCapacity,MAX_QUEUED_OPERATIONS,MAX_OFFLINE_OPERATION_BYTES,MAX_OFFLINE_QUEUE_BYTES,type OfflineOperation} from "./offline-queue";
 
 describe("offline transaction retry policy",()=>{
   it("retries temporary network failures only",()=>{
@@ -75,5 +75,8 @@ describe("offline storage limits", () => {
   it("rejects an oversized offline operation", () => {
     const oversized: OfflineOperation = { ...operation, notes: "x".repeat(MAX_OFFLINE_OPERATION_BYTES) };
     expect(() => validateOfflineQueueCapacity(0, oversized)).toThrow(/كبير/);
+  });
+  it("enforces the total outbox byte budget", () => {
+    expect(() => validateOfflineQueueCapacity(1, operation, MAX_OFFLINE_QUEUE_BYTES)).toThrow(/10 ميجابايت/);
   });
 });
