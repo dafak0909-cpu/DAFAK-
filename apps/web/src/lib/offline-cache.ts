@@ -1,6 +1,9 @@
 type Snapshot<T> = { key: string; businessId: string; value: T; savedAt: number };
 const DB_NAME = "dafak-offline-data-v1";
 const STORE = "snapshots";
+const MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
+const MAX_SNAPSHOTS = 30;
+const SNAPSHOT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -14,10 +17,26 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 export async function saveOfflineSnapshot<T>(businessId: string, name: string, value: T): Promise<void> {
+  const serialized = JSON.stringify(value);
+  if (serialized === undefined || new TextEncoder().encode(serialized).byteLength > MAX_SNAPSHOT_BYTES) return;
+  const now = Date.now();
+  const key = businessId + ":" + name;
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put({ key: businessId + ":" + name, businessId, value, savedAt: Date.now() });
+    const store = tx.objectStore(STORE);
+    const all = store.getAll();
+    all.onsuccess = () => {
+      const snapshots = (all.result as Snapshot<unknown>[]).filter(item => item.key !== key && item.savedAt >= now - SNAPSHOT_TTL_MS);
+      snapshots.sort((a, b) => b.savedAt - a.savedAt);
+      for (const stale of (all.result as Snapshot<unknown>[])) {
+        if (stale.key !== key && (stale.savedAt < now - SNAPSHOT_TTL_MS || !snapshots.some(item => item.key === stale.key))) {
+          store.delete(stale.key);
+        }
+      }
+      store.put({ key, businessId, value, savedAt: now } satisfies Snapshot<T>);
+    };
+    all.onerror = () => { db.close(); reject(all.error); };
     tx.oncomplete = () => { db.close(); resolve(); };
     tx.onerror = () => { db.close(); reject(tx.error); };
     tx.onabort = () => { db.close(); reject(tx.error ?? new Error("Offline snapshot transaction aborted")); };
@@ -29,7 +48,10 @@ export async function readOfflineSnapshot<T>(businessId: string, name: string): 
     const tx = db.transaction(STORE, "readonly");
     const request = tx.objectStore(STORE).get(businessId + ":" + name);
     let value: T | null = null;
-    request.onsuccess = () => { value = (request.result?.value as T | undefined) ?? null; };
+    request.onsuccess = () => {
+      const snapshot = request.result as Snapshot<T> | undefined;
+      value = snapshot && snapshot.savedAt >= Date.now() - SNAPSHOT_TTL_MS ? snapshot.value : null;
+    };
     request.onerror = () => { db.close(); reject(request.error); };
     tx.oncomplete = () => { db.close(); resolve(value); };
     tx.onerror = () => { db.close(); reject(tx.error); };
