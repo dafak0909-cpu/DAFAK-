@@ -51,5 +51,5 @@ begin
  return v_result;
 end $$;
 
-revoke all on function public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text) from public;
+revoke all on function public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text) from public, anon;
 grant execute on function public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text) to authenticated;
