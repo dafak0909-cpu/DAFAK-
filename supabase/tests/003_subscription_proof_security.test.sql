@@ -1,5 +1,5 @@
 begin;
-select plan(5);
+select plan(6);
 
 insert into auth.users(
   id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -40,6 +40,12 @@ select is(
   (select file_size_limit::bigint from storage.buckets where id='subscription-proofs'),
   5242880::bigint,
   'subscription proof storage enforces a five MiB per-file limit'
+);
+
+select ok(
+  (select not public from storage.buckets where id='subscription-proofs')
+  and (select allowed_mime_types @> array['image/jpeg','image/png','application/pdf']::text[] from storage.buckets where id='subscription-proofs'),
+  'subscription proof bucket is private and only allows supported proof formats'
 );
 
 select set_config('request.jwt.claim.sub','',true);
