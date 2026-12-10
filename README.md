@@ -12,7 +12,7 @@ Bilingual business and accounting platform for Sudanese merchants.
 1. Install Node.js 22 or later.
 2. Run `npm install`.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local` and set the Supabase project URL and public anon key.
-4. Apply every migration in `supabase/migrations` in ascending filename order (`0001` through `0020`; numbering gaps are intentional).
+4. Apply every migration in `supabase/migrations` in ascending filename order (currently through `0021`; numbering gaps are intentional).
 5. Run `npm run dev`.
 
 ## Android packaging
@@ -26,11 +26,11 @@ The app uses Capacitor 7 and a static Next.js export (`apps/web/out`). After ins
 - A typed IndexedDB outbox accepts sales invoices, invoice collections, expenses, purchase receipts and supplier payments while offline.
 - Queued operations are replayed through the matching server-side idempotent Supabase RPCs when the app starts online or connectivity returns. Temporary network failures use bounded exponential backoff; permanent failures remain visible for manual retry.
 - Device-storage safeguards cap the offline outbox at 100 operations, 512 KiB per operation and 10 MiB total. Offline snapshots are limited to 12 entries, 1 MiB each, and a 30-day lifetime; oversized snapshots are skipped. Unsynced financial operations are never automatically discarded.
-- Subscription proof uploads accept JPEG, PNG or PDF up to 5 MiB per file. Proof records remain private and are not automatically deleted because they are part of payment review/audit history.
+- Subscription proof uploads accept JPEG, PNG or PDF up to 5 MiB per file. The private `subscription-proofs` bucket enforces a per-business limit of 50 MiB and 20 files; proof records remain private and are not automatically deleted because they are part of payment review/audit history.
 - Offline support is not yet universal: creating or editing customers, suppliers and products, subscription proof uploads while offline, background synchronization after the app is closed, and full conflict-resolution workflows are not implemented. Server-side validation remains authoritative, so stale offline stock or balances may cause an operation to be rejected and require review.
 
 ## Validation and release status
 
-GitHub Actions runs web type-checking, Vitest tests, a production static build, a clean local Supabase migration reset, and pgTAP database tests. The pgTAP suite covers idempotent financial operations, subscription proof authorization and retry behavior, and storage constraints, including changed-payload rejection, single stock/ledger updates, and duplicate-line oversell protection. CI results must be checked for the latest commit before treating these tests as passing. These local CI checks do not mean migrations have been applied to a live production Supabase project. Configure the private `subscription-proofs` Storage bucket and policies from migration `0006`. Create platform administrator records only from the trusted Supabase SQL console in `public.platform_admins`; never expose that table to public signup.
+GitHub Actions runs web type-checking, Vitest tests, a production static build, a clean local Supabase migration reset, and pgTAP database tests. The pgTAP suite covers idempotent financial operations, subscription proof authorization and retry behavior, tenant isolation, and storage constraints. Production database migrations are deployed separately by the protected Supabase deployment workflow; always verify its latest run before assuming the live schema is current. The private proof bucket and its access rules are managed by migrations `0006`, `0012`, `0020`, and `0021`. Create platform administrator records only from the trusted Supabase SQL console in `public.platform_admins`; never expose that table to public signup.
 
-The repository remains a development build, not a production release. Not yet completed or verified: comprehensive end-to-end acceptance tests, full offline coverage and conflict resolution, production Supabase configuration, web hosting/deployment, signed Android release APK/AAB, production security review, and final release acceptance. Do not distribute this repository or its debug APK as a finished application.
+The repository remains a development build, not a production release. Not yet completed or verified: comprehensive end-to-end acceptance tests, full offline coverage and conflict resolution, public web hosting/deployment, signed Android release APK/AAB, production security review, and final release acceptance. Do not distribute this repository or its debug APK as a finished application.
