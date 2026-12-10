@@ -19,12 +19,12 @@ self.addEventListener("fetch",event=>{
  const path=url.pathname;
  const staticAsset=path.startsWith("/_next/static/")||path==="/icon.svg";
  if(staticAsset){
-  event.respondWith(caches.match(req).then(cached=>cached||fetch(req).then(res=>{if(res.ok){const copy=res.clone();cacheBounded(req,copy);}return res;})));
+  event.respondWith(caches.match(req).then(cached=>cached||fetch(req).then(res=>{if(res.ok){const copy=res.clone();return cacheBounded(req,copy).catch(()=>{}).then(()=>res);}return res;})));
   return;
  }
  if(req.mode==="navigate"){
   event.respondWith(fetch(req).then(async res=>{
-   if(res.ok){const copy=res.clone();cacheBounded(req,copy);}
+   if(res.ok){const copy=res.clone();await cacheBounded(req,copy).catch(()=>{});}
    return res;
   }).catch(async()=>{
    const cached=await caches.match(req);
