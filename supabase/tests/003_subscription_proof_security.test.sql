@@ -16,6 +16,8 @@ insert into public.businesses(id,name) values
 insert into public.business_members(business_id,user_id,role) values
   ('14111111-1111-4111-8111-111111111111','12111111-1111-4111-8111-111111111111','accountant');
 
+select diag('RPC ACL: ' || coalesce((select p.proacl::text from pg_proc p where p.oid='public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)'::regprocedure),'NULL'));
+select diag('authenticated EXECUTE: ' || has_function_privilege('authenticated','public.submit_subscription_proof_idempotent(uuid,uuid,text,text,text,text,text)'::regprocedure,'EXECUTE'));
 select ok(
   has_function_privilege(
     'authenticated',
