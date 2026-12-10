@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {isRetryableOfflineError,offlineRetryDelay,validateOfflineOperation,type OfflineOperation} from "./offline-queue";
+import {isRetryableOfflineError,offlineRetryDelay,validateOfflineOperation,validateOfflineQueueCapacity,MAX_QUEUED_OPERATIONS,MAX_OFFLINE_OPERATION_BYTES,type OfflineOperation} from "./offline-queue";
 
 describe("offline transaction retry policy",()=>{
   it("retries temporary network failures only",()=>{
@@ -59,5 +59,21 @@ describe("offline operation validation", () => {
     expect(() => validateOfflineOperation(purchase)).not.toThrow();
     expect(() => validateOfflineOperation({ ...purchase, paidAmount: 9 })).toThrow();
     expect(() => validateOfflineOperation({ ...purchase, supplierId: "" })).toThrow();
+  });
+});
+
+describe("offline storage limits", () => {
+  const operation: OfflineOperation = {
+    kind: "expense", businessId: "business-1", title: "Rent", amount: 20, notes: null,
+  };
+  it("accepts operations below the queue and payload limits", () => {
+    expect(() => validateOfflineQueueCapacity(MAX_QUEUED_OPERATIONS - 1, operation)).not.toThrow();
+  });
+  it("refuses new financial operations rather than deleting unsynced work when the queue is full", () => {
+    expect(() => validateOfflineQueueCapacity(MAX_QUEUED_OPERATIONS, operation)).toThrow(/100/);
+  });
+  it("rejects an oversized offline operation", () => {
+    const oversized: OfflineOperation = { ...operation, notes: "x".repeat(MAX_OFFLINE_OPERATION_BYTES) };
+    expect(() => validateOfflineQueueCapacity(0, oversized)).toThrow(/كبير/);
   });
 });
