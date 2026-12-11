@@ -11,7 +11,7 @@ on:
       - ".github/workflows/android-build.yml"
 concurrency:
   group: dafak-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: write
   actions: write
