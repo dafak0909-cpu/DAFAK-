@@ -172,7 +172,7 @@ export function isRetryableOfflineError(error: unknown): boolean {
     ? Number((error as { status?: unknown }).status)
     : Number.NaN;
   return (Number.isInteger(status) && (status === 408 || status === 425 || status === 429 || status >= 500 && status <= 599))
-    || /network|fetch|load failed|timeout|temporar|connection|offline|\\b(?:408|425|429|5[0-9]{2})\\b|econnreset|dns/i.test(message);
+    || /network|fetch|load failed|timeout|temporar|connection|offline|\b(?:408|425|429|5[0-9]{2})\b|econnreset|dns/i.test(message);
 }
 
 export function offlineRetryDelay(attempt: number): number {
