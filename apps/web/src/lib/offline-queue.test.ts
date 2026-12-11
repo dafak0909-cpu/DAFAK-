@@ -5,6 +5,12 @@ describe("offline transaction retry policy",()=>{
   it("retries temporary network failures only",()=>{
     expect(isRetryableOfflineError(new TypeError("Failed to fetch"))).toBe(true);
     expect(isRetryableOfflineError(new Error("Gateway 503 unavailable"))).toBe(true);
+    expect(isRetryableOfflineError(new Error("Server returned 500"))).toBe(true);
+    expect(isRetryableOfflineError(new Error("Rate limited: 429"))).toBe(true);
+    expect(isRetryableOfflineError({ status: 408, message: "Request timeout" })).toBe(true);
+    expect(isRetryableOfflineError({ status: 429, message: "Too many requests" })).toBe(true);
+    expect(isRetryableOfflineError({ status: 503, message: "Unavailable" })).toBe(true);
+    expect(isRetryableOfflineError({ status: 400, message: "Bad request" })).toBe(false);
     expect(isRetryableOfflineError(new Error("Load failed"))).toBe(true);
     expect(isRetryableOfflineError(new Error("Network request failed"))).toBe(true);
     expect(isRetryableOfflineError(new Error("Insufficient stock"))).toBe(false);
