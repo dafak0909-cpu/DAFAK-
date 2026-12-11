@@ -191,7 +191,7 @@ if (authPageErrors.length) throw new Error("Authenticated browser runtime errors
 console.log("DAFAK authenticated browser tests passed: login with membership, signup email confirmation, and active-session business creation.");
 
 
-finally {
+} finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
 }
