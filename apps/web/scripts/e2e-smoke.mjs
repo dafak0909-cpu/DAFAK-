@@ -101,6 +101,7 @@ const testSession = {
 
 async function mockSupabase(page, { signupSession = true, member = true } = {}) {
   const calls = [];
+  let hasMembership = member;
   await page.route("https://example.supabase.co/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -126,13 +127,16 @@ async function mockSupabase(page, { signupSession = true, member = true } = {}) 
     }
     if (url.pathname === "/auth/v1/user") return json(testUser);
     if (url.pathname === "/rest/v1/business_members") {
-      if (!member) return json([]);
+      if (!hasMembership) return json([]);
       return url.searchParams.get("select") === "id"
         ? json([{ id: "membership-test-id" }])
         : json([{ business_id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }]);
     }
     if (["/rest/v1/invoices", "/rest/v1/expenses", "/rest/v1/payments"].includes(url.pathname)) return json([]);
-    if (url.pathname === "/rest/v1/rpc/create_business") return json(null);
+    if (url.pathname === "/rest/v1/rpc/create_business") {
+      hasMembership = true;
+      return json(null);
+    }
     return json({ message: "Unexpected mocked Supabase request", path: url.pathname }, 500);
   });
   return calls;
@@ -191,6 +195,30 @@ if (activeSignupCalls.filter(call => call.pathname === "/rest/v1/rpc/create_busi
   throw new Error("Active signup did not create exactly one business.");
 }
 await activeSignupPage.close();
+
+// A user who confirmed email signs in without a business, receives the saved
+// business name on the setup screen, creates the business once, and reaches home.
+const setupPage = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+const setupCalls = await mockSupabase(setupPage, { member: false });
+const setupPageErrors = [];
+setupPage.on("pageerror", error => setupPageErrors.push(error.message));
+await setupPage.goto("http://127.0.0.1:4173/login/");
+await setupPage.getByLabel("البريد الإلكتروني").fill("merchant@example.com");
+await setupPage.getByLabel("كلمة المرور").fill("valid-pass-123");
+await setupPage.getByRole("button", { name: "دخول" }).click();
+await setupPage.getByRole("heading", { name: "إعداد نشاطك التجاري · Business setup" }).waitFor({ timeout: 10000 });
+const setupName = setupPage.getByLabel("اسم النشاط التجاري");
+await setupName.waitFor({ timeout: 10000 });
+if (await setupName.inputValue() !== "Test Store") {
+  throw new Error("Business setup did not prefill the business name saved at signup.");
+}
+await setupPage.getByRole("button", { name: "إنشاء النشاط · Create business" }).click();
+await setupPage.getByRole("heading", { name: "مرحباً بك في دفعك" }).waitFor({ timeout: 10000 });
+if (setupCalls.filter(call => call.pathname === "/rest/v1/rpc/create_business").length !== 1) {
+  throw new Error("First-time business setup did not create exactly one business.");
+}
+if (setupPageErrors.length) throw new Error("Business setup browser runtime errors: " + setupPageErrors.join(" | "));
+await setupPage.close();
 
 if (authPageErrors.length) throw new Error("Authenticated browser runtime errors: " + authPageErrors.join(" | "));
 console.log("DAFAK authenticated browser tests passed: login with membership, signup email confirmation, and active-session business creation.");
