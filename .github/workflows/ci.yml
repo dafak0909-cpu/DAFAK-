@@ -29,7 +29,7 @@ jobs:
       - name: Install pinned browser test runtime without changing the lockfile
         run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
       - name: Install Chromium for browser acceptance tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Run DAFAK browser acceptance smoke tests
         run: node apps/web/scripts/e2e-smoke.mjs
   database-migrations:
