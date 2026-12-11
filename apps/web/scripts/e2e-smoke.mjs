@@ -71,10 +71,6 @@ try {
   }
   if (errors.length) throw new Error("Browser runtime errors: " + errors.join(" | "));
   console.log("DAFAK browser acceptance smoke tests passed: guest entry, login/signup validation, responsive viewport, and 13 application routes.");
-} finally {
-  if (browser) await browser.close();
-  await new Promise(resolve => server.close(resolve));
-}
 
 
 // Authenticated browser flows use deterministic Supabase HTTP mocks. No real account,
@@ -193,3 +189,9 @@ await activeSignupPage.close();
 
 if (authPageErrors.length) throw new Error("Authenticated browser runtime errors: " + authPageErrors.join(" | "));
 console.log("DAFAK authenticated browser tests passed: login with membership, signup email confirmation, and active-session business creation.");
+
+
+finally {
+  if (browser) await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
