@@ -131,6 +131,7 @@ async function mockSupabase(page, { signupSession = true, member = true } = {}) 
         ? json([{ id: "membership-test-id" }])
         : json([{ business_id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" }]);
     }
+    if (["/rest/v1/invoices", "/rest/v1/expenses", "/rest/v1/payments"].includes(url.pathname)) return json([]);
     if (url.pathname === "/rest/v1/rpc/create_business") return json(null);
     return json({ message: "Unexpected mocked Supabase request", path: url.pathname }, 500);
   });
@@ -149,6 +150,10 @@ await authPage.getByLabel("البريد الإلكتروني").fill("merchant@ex
 await authPage.getByLabel("كلمة المرور").fill("valid-pass-123");
 await authPage.getByRole("button", { name: "دخول" }).click();
 await authPage.getByRole("heading", { name: "مرحباً بك في دفعك" }).waitFor({ timeout: 10000 });
+await authPage.locator(".data-error").waitFor({ state: "hidden", timeout: 10000 });
+if (!["/rest/v1/invoices", "/rest/v1/expenses", "/rest/v1/payments"].every(path => loginCalls.some(call => call.pathname === path))) {
+  throw new Error("Authenticated dashboard did not load all financial summary datasets.");
+}
 if (!loginCalls.some(call => call.pathname === "/auth/v1/token")
   || !loginCalls.some(call => call.pathname === "/auth/v1/user")
   || !loginCalls.some(call => call.pathname === "/rest/v1/business_members")) {
