@@ -168,7 +168,11 @@ async function deleteRow(id: string): Promise<void> {
 }
 export function isRetryableOfflineError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
-  return /network|fetch|load failed|timeout|temporar|connection|offline|502|503|504|econnreset|dns/i.test(message);
+  const status = error && typeof error === "object" && "status" in error
+    ? Number((error as { status?: unknown }).status)
+    : Number.NaN;
+  return (Number.isInteger(status) && (status === 408 || status === 425 || status === 429 || status >= 500 && status <= 599))
+    || /network|fetch|load failed|timeout|temporar|connection|offline|\\b(?:408|425|429|5\\d\\d)\\b|econnreset|dns/i.test(message);
 }
 
 export function offlineRetryDelay(attempt: number): number {
