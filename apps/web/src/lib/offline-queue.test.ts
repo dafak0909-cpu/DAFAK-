@@ -10,6 +10,8 @@ describe("offline transaction retry policy",()=>{
     expect(isRetryableOfflineError({ status: 408, message: "Request timeout" })).toBe(true);
     expect(isRetryableOfflineError({ status: 429, message: "Too many requests" })).toBe(true);
     expect(isRetryableOfflineError({ status: 503, message: "Unavailable" })).toBe(true);
+    expect(isRetryableOfflineError({ status: "503", message: "Unavailable" })).toBe(true);
+    expect(isRetryableOfflineError(new Error("Invoice number 5000 is invalid"))).toBe(false);
     expect(isRetryableOfflineError({ status: 400, message: "Bad request" })).toBe(false);
     expect(isRetryableOfflineError(new Error("Load failed"))).toBe(true);
     expect(isRetryableOfflineError(new Error("Network request failed"))).toBe(true);
