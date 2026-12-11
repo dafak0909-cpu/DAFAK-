@@ -2,13 +2,13 @@ project_id = "dafak"
 
 [api]
 enabled = true
-port = 54321
+port = 55431
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
-port = 54322
+port = 55432
 major_version = 15
 
 [studio]
